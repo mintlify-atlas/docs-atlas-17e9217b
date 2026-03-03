@@ -1,0 +1,284 @@
+---
+title: 'Content Creators'
+description: 'Discover streamers and content creators for each champion'
+icon: 'video'
+---
+
+## Overview
+
+Heimerding.lol features content creators who specialize in playing specific champions. This helps players discover streamers to watch and learn from, connecting the champion knowledge base with the live streaming community.
+
+<Info>
+This feature showcases content creators and streamers, not in-game player profiles or summoner lookups.
+</Info>
+
+## Featured Streamers
+
+### Where to Find Streamers
+
+Streamers are featured on individual champion pages at `/champion/{champion-slug}`. Each champion page displays content creators who main or frequently play that champion.
+
+### Supported Platforms
+
+The platform supports streamers from multiple services:
+
+| Platform | URL Format | Primary Region |
+|----------|------------|----------------|
+| **Twitch** | twitch.tv/{username} | Global |
+| **YouTube** | youtube.com/@{username} | Global |
+| **Kick** | kick.com/{username} | Global |
+| **Douyu** | douyu.com/{username} | China |
+| **Huya** | huya.com/{username} | China |
+
+<Card title="Global Coverage" icon="globe">
+By supporting both Western and Chinese streaming platforms, the site connects players worldwide with content creators in their region.
+</Card>
+
+## Streamer Information
+
+### Display Data
+
+For each featured streamer, you'll see:
+
+- **Display Name**: The streamer's public name
+- **Platform**: Which service they stream on
+- **Champion Association**: The champion they're featured for
+- **Direct Link**: Clickable link to their channel
+
+### Data Structure
+
+Streamers are linked to champions via the champion ID:
+
+```php
+Streamer {
+  champion_id: 101,    // Ezreal
+  platform: 'twitch',
+  username: 'streamer_name',
+  displayname: 'Display Name'
+}
+```
+
+<Note>
+Multiple streamers can be associated with the same champion, providing variety for viewers.
+</Note>
+
+## Discovering Content Creators
+
+### By Champion
+
+<Steps>
+  <Step title="Navigate to Champion Page">
+    Go to `/champion/{champion-name}` for the champion you want to learn
+  </Step>
+  <Step title="Scroll to Streamers Section">
+    Find the featured streamers section on the champion page
+  </Step>
+  <Step title="Choose a Streamer">
+    Select a content creator based on platform preference
+  </Step>
+  <Step title="Visit Channel">
+    Click the link to visit their streaming channel
+  </Step>
+</Steps>
+
+### Finding Specialized Players
+
+Streamers featured on champion pages are typically:
+
+- **One-tricks**: Players who exclusively or primarily play that champion
+- **High-ranked players**: Masters, Grandmasters, or Challenger tier
+- **Educational streamers**: Content creators who explain their gameplay
+- **Entertainment streamers**: Personalities known for that champion
+
+<Tip>
+Watch multiple streamers for the same champion to see different playstyles and strategies.
+</Tip>
+
+## Platform-Specific Features
+
+### Twitch Integration
+
+Twitch streamers benefit from:
+
+- Direct channel links
+- Most popular platform for League content
+- Live indicators when available
+
+### YouTube Integration
+
+YouTube creators provide:
+
+- Both live streams and VOD content
+- Edited educational videos
+- Guides and tutorials
+
+### Regional Platforms
+
+**Douyu and Huya** connect Chinese players with:
+
+- LPL professional players
+- Chinese super server streamers
+- Region-specific strategies
+
+**Kick** offers:
+
+- Alternative streaming platform
+- Exclusive content creators
+- Growing League community
+
+## Streamer Management
+
+### Streamer Panel
+
+The application includes an admin panel at `/streamerpanel` for managing content creators:
+
+<Warning>
+Streamer panel access requires authentication. This is an admin-only feature.
+</Warning>
+
+#### Admin Capabilities
+
+- **Add Streamers**: Associate new content creators with champions
+- **Edit Information**: Update display names or usernames
+- **Remove Streamers**: Delete inactive or irrelevant streamers
+- **View All**: See complete streamer database
+
+#### Adding a Streamer
+
+When adding streamers, provide:
+
+1. **Champion ID**: Which champion they play
+2. **Platform**: Their streaming service
+3. **Username**: Their channel username/ID
+4. **Display Name**: Public-facing name
+
+### Data Validation
+
+The platform validates:
+
+- Champion ID exists in database
+- Platform is supported
+- Username format is valid
+- Display name is provided
+
+## URL Generation
+
+Streamer URLs are automatically generated based on platform:
+
+```php
+Twitch:  https://www.twitch.tv/{username}
+YouTube: https://www.youtube.com/@{username}
+Kick:    https://kick.com/{username}
+Douyu:   https://www.douyu.com/{username}
+Huya:    https://www.huya.com/{username}
+```
+
+<Info>
+URL generation ensures all links are valid and consistently formatted across the site.
+</Info>
+
+## Caching
+
+Streamer data is cached with champion information:
+
+```php
+'championShowCache' . $champion->slug // 3 days
+```
+
+This cache includes:
+- Champion details
+- Associated streamers
+- Skins
+- Lane information
+
+## Use Cases
+
+### For Players
+
+<CardGroup cols={2}>
+  <Card title="Learn Champions" icon="graduation-cap">
+    Watch experts play champions you want to learn
+  </Card>
+  <Card title="Improve Skills" icon="chart-line">
+    Study high-level gameplay and decision-making
+  </Card>
+  <Card title="Stay Entertained" icon="star">
+    Follow entertaining personalities who main your favorite champions
+  </Card>
+  <Card title="Discover New Champions" icon="wand-magic-sparkles">
+    Find new champions through engaging content
+  </Card>
+</CardGroup>
+
+### For Content Creators
+
+Benefits of being featured:
+
+- Increased visibility to champion-specific audiences
+- Direct traffic from champion enthusiasts
+- Association with champion expertise
+- Community building opportunities
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Finding the Right Streamer">
+    Consider your learning style: Some streamers focus on education, others on entertainment. Watch a few minutes to find the right fit.
+  </Accordion>
+  
+  <Accordion title="Learning from Multiple Sources">
+    Different streamers have different playstyles. Watching multiple creators for the same champion exposes you to various strategies.
+  </Accordion>
+  
+  <Accordion title="Interactive Learning">
+    Many streamers answer questions in chat. Engage with the community to learn faster.
+  </Accordion>
+  
+  <Accordion title="VOD Review">
+    YouTube streamers often have edited content that's easier to learn from than live streams.
+  </Accordion>
+</AccordionGroup>
+
+## Platform Selection Guide
+
+### Choose Twitch If:
+- You prefer live, interactive content
+- You want to chat with the streamer
+- You follow esports and pro players
+- You're in NA/EU regions
+
+### Choose YouTube If:
+- You prefer edited, educational content
+- You want guides and tutorials
+- You learn better from structured videos
+- You want to watch on mobile
+
+### Choose Kick If:
+- You support alternative platforms
+- You want less crowded chat
+- You follow specific creators who moved there
+
+### Choose Douyu/Huya If:
+- You're in the Chinese region
+- You want to watch LPL pros
+- You follow the Chinese League scene
+- You prefer Chinese language content
+
+<Note>
+Streamers may use multiple platforms. Check if your favorite creator streams elsewhere too.
+</Note>
+
+## Future Enhancements
+
+Potential expansions to the content creator feature:
+
+- Live status indicators
+- Viewer counts
+- Streamer rankings
+- Content creator profiles
+- Clip galleries
+- Tournament coverage
+
+<Tip>
+This feature connects champion knowledge with live content, making Heimerdinger.lol a comprehensive resource for both learning and entertainment.
+</Tip>

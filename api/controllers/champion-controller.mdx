@@ -1,0 +1,113 @@
+---
+title: 'ChampionController'
+description: 'HTTP controller for managing champion display and listing'
+---
+
+## Overview
+
+The `ChampionController` handles HTTP requests for displaying champion data. It provides two primary endpoints for listing all champions and showing individual champion details with related data.
+
+**Location:** `app/Http/Controllers/ChampionController.php`
+
+## Methods
+
+### index()
+
+Displays a paginated listing of all champions with their roles.
+
+**Route:** `GET /champions` (named route: `champions.index`)
+
+**Method Signature:**
+```php
+public function index()
+```
+
+**Returns:** `Illuminate\View\View`
+
+**Caching:** 
+- Champions list cached for 8 hours
+- Roles data cached for 8 hours
+
+**Implementation:**
+```php
+public function index()
+{
+    $eightHoursInSeconds = 60 * 60 * 8;
+
+    $champions = Cache::remember('championsListAllCache', $eightHoursInSeconds, static fn() => Champion::orderBy('name')->get());
+
+    $roles = Cache::remember('championsRolesCache', $eightHoursInSeconds, static fn() => ChampionRoles::orderBy('champion_name')->get());
+
+    return view('champions.index', ['champions' => $champions, 'roles' => $roles]);
+}
+```
+
+**Data Returned:**
+- `champions` - Collection of all champions ordered by name
+- `roles` - Collection of champion roles ordered by champion name
+
+---
+
+### show()
+
+Displays detailed information for a specific champion including related data.
+
+**Route:** `GET /champion/{champion}` (named route: `champions.show`)
+
+**Method Signature:**
+```php
+public function show(Champion $champion)
+```
+
+**Parameters:**
+- `$champion` (Champion) - Laravel route model binding automatically resolves the champion by slug
+
+**Returns:** `Illuminate\View\View`
+
+**Caching:** 
+- Champion details cached for 3 days (72 hours)
+- Cache key includes champion slug for uniqueness
+
+**Eager Loaded Relationships:**
+- `streamers` - Content creators who play this champion
+- `skins` - All available skins for the champion
+- `lanes` - Primary and secondary lane positions
+
+**Implementation:**
+```php
+public function show(Champion $champion)
+{
+    $threeDaysInSeconds = 60 * 60 * 24 * 3;
+
+    $champion = Cache::remember('championShowCache' . $champion->slug, $threeDaysInSeconds, static fn() => $champion->load('streamers', 'skins', 'lanes'));
+
+    $streamers = $champion->streamers;
+
+    return view('champions.show', ['champion' => $champion, 'streamers' => $streamers]);
+}
+```
+
+**Data Returned:**
+- `champion` - Champion model with loaded relationships
+- `streamers` - Collection of streamers associated with this champion
+
+---
+
+## Route Mappings
+
+```php
+// Champions
+Route::get('champions', static fn () => (new ChampionController)->index())->name('champions.index');
+Route::get('champion/{champion}', static fn (Champion $champion) => (new ChampionController)->show($champion))->name('champions.show');
+```
+
+## Dependencies
+
+- `App\Models\Champion` - Champion model
+- `App\Models\ChampionRoles` - Champion roles model
+- `Illuminate\Support\Facades\Cache` - Laravel caching facade
+
+## Related Controllers
+
+- [ChampionSkinController](/api/controllers/skin-controller) - Manages champion skins
+- [SaleController](/api/controllers/sale-controller) - Handles champion sales rotation

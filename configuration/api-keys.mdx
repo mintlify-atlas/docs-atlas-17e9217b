@@ -1,0 +1,245 @@
+---
+title: 'API Keys'
+description: 'Configure API keys for Riot Games, Boris, and other external services'
+---
+
+## Overview
+
+Heimerdinger.lol integrates with several external APIs to fetch League of Legends data and provide additional functionality. Configure these API keys in your `.env` file.
+
+## Riot Games API
+
+The Riot Games API is essential for fetching champion data, skins, icons, emotes, and other League of Legends content.
+
+### Getting Your API Key
+
+1. Visit the [Riot Developer Portal](https://developer.riotgames.com/)
+2. Sign in with your Riot Games account
+3. Navigate to your dashboard
+4. Generate a new API key
+
+<Warning>
+  Development API keys expire after 24 hours. For production use, apply for a production API key through the Riot Developer Portal.
+</Warning>
+
+### Configuration
+
+<ParamField path="RGAPI_KEY" type="string" required>
+  Your Riot Games API key. Format: `RGAPI-00000000-0000-0000-0000-000000000000`
+  
+  ```bash .env
+  RGAPI_KEY="RGAPI-your-actual-key-here"
+  ```
+</ParamField>
+
+### Rate Limits
+
+Be aware of Riot API rate limits:
+- **Development Key**: 20 requests per second, 100 requests per 2 minutes
+- **Production Key**: Higher limits based on your application tier
+
+### User Agent
+
+<ParamField path="USER_AGENT" type="string" default="Heimerdinger/1.0 (Heimerdinger.lol) PHP">
+  User agent string sent with Riot API requests. Customize this to identify your application.
+  
+  ```bash .env
+  USER_AGENT="YourApp/1.0 (your-domain.com) PHP"
+  ```
+</ParamField>
+
+## Boris API
+
+Boris is an internal service used by Heimerdinger.lol for additional data processing and integrations.
+
+<ParamField path="BORIS_URL" type="string" default="https://boris.heimerdinger.lol">
+  Boris service URL
+  
+  ```bash .env
+  BORIS_URL=https://boris.heimerdinger.lol
+  ```
+</ParamField>
+
+<ParamField path="BORIS_API_KEY" type="string" required>
+  API key for authenticating with Boris service
+  
+  ```bash .env
+  BORIS_API_KEY=your-boris-api-key
+  ```
+</ParamField>
+
+## LMI API
+
+LMI (League Mastery Integration) provides additional League of Legends player data.
+
+<ParamField path="LMI_API_KEY" type="string">
+  API key for LMI service
+  
+  ```bash .env
+  LMI_API_KEY=your-lmi-api-key
+  ```
+</ParamField>
+
+## MAMC Secret
+
+<ParamField path="MAMC_SECRET" type="string">
+  Secret key for MAMC (Make A Million Champions) integration
+  
+  ```bash .env
+  MAMC_SECRET=your-mamc-secret
+  ```
+</ParamField>
+
+## hCaptcha
+
+Protect your forms from bots with hCaptcha.
+
+### Getting Your Keys
+
+1. Visit [hCaptcha](https://www.hcaptcha.com/)
+2. Sign up for a free account
+3. Add your site
+4. Copy your site key and secret key
+
+<ParamField path="HCAPTCHA_SITEKEY" type="string" required>
+  hCaptcha site key (public key used in frontend)
+  
+  ```bash .env
+  HCAPTCHA_SITEKEY=your-site-key
+  ```
+</ParamField>
+
+<ParamField path="HCAPTCHA_SECRET" type="string" required>
+  hCaptcha secret key (private key used in backend)
+  
+  ```bash .env
+  HCAPTCHA_SECRET=your-secret-key
+  ```
+</ParamField>
+
+## Cloudflare
+
+Cloudflare integration for CDN, DNS management, and R2 object storage.
+
+### Zone Configuration
+
+<ParamField path="CLOUDFLARE_ZONE_ID" type="string">
+  Your Cloudflare zone ID (found in your domain's overview page)
+  
+  ```bash .env
+  CLOUDFLARE_ZONE_ID=your-zone-id
+  ```
+</ParamField>
+
+<ParamField path="CLOUDFLARE_AUTH_BEARER" type="string">
+  Cloudflare API authentication bearer token
+  
+  ```bash .env
+  CLOUDFLARE_AUTH_BEARER=your-auth-token
+  ```
+</ParamField>
+
+### R2 Object Storage
+
+<ParamField path="CLOUDFLARE_R2_ACCESS_KEY_ID" type="string">
+  Cloudflare R2 access key ID
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_SECRET_ACCESS_KEY" type="string">
+  Cloudflare R2 secret access key
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_BUCKET" type="string">
+  R2 bucket name for storing assets
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_ENDPOINT" type="string">
+  R2 endpoint URL
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_URL" type="string">
+  Public URL for accessing R2 bucket content
+</ParamField>
+
+## Google Analytics
+
+<ParamField path="GTAG_MEASUREMENT_ID" type="string" default="G-XXXXXXXXXX">
+  Google Analytics 4 measurement ID for tracking
+  
+  ```bash .env
+  GTAG_MEASUREMENT_ID=G-YOURMEASUREMENTID
+  ```
+</ParamField>
+
+## Discord Webhooks
+
+Send logs and alerts to Discord channels via webhooks.
+
+<ParamField path="LOG_DISCORD_WEBHOOK_URL" type="string">
+  Discord webhook URL for application logs
+  
+  ```bash .env
+  LOG_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your-webhook-id/your-webhook-token
+  ```
+</ParamField>
+
+<ParamField path="DISCORD_ALERT_WEBHOOK" type="string">
+  Discord webhook URL for critical alerts and notifications
+  
+  ```bash .env
+  DISCORD_ALERT_WEBHOOK=https://discord.com/api/webhooks/your-webhook-id/your-webhook-token
+  ```
+</ParamField>
+
+### Creating Discord Webhooks
+
+1. Open your Discord server settings
+2. Go to **Integrations** → **Webhooks**
+3. Click **New Webhook**
+4. Configure the webhook name and channel
+5. Copy the webhook URL
+
+## Mailgun (Optional)
+
+If using Mailgun for email delivery:
+
+<ParamField path="MAILGUN_DOMAIN" type="string">
+  Your Mailgun domain
+</ParamField>
+
+<ParamField path="MAILGUN_SECRET" type="string">
+  Your Mailgun API secret key
+</ParamField>
+
+<ParamField path="MAILGUN_ENDPOINT" type="string" default="api.mailgun.net">
+  Mailgun API endpoint
+</ParamField>
+
+## Testing Your Configuration
+
+After configuring your API keys, verify they work correctly:
+
+```bash
+# Test Riot API connection
+php artisan tinker
+> // Test your RGAPI_KEY
+> config('services.rgapi.key')
+
+# Clear config cache after changes
+php artisan config:clear
+```
+
+<Warning>
+  Never commit your `.env` file or expose API keys in version control. Add `.env` to your `.gitignore` file.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment">
+    Configure general application settings
+  </Card>
+  <Card title="Database Setup" icon="database" href="/configuration/database">
+    Set up MySQL and run migrations
+  </Card>
+</CardGroup>

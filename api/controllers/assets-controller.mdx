@@ -1,0 +1,78 @@
+---
+title: 'AssetsController'
+description: 'HTTP controller for the assets landing page'
+---
+
+## Overview
+
+The `AssetsController` is a simple controller that serves as a landing page for browsing League of Legends assets including summoner icons, emotes, and other visual resources.
+
+**Location:** `app/Http/Controllers/AssetsController.php`
+
+## Methods
+
+### index()
+
+Displays the assets landing page with navigation to different asset categories.
+
+**Route:** `GET /assets` (named route: `assets.index`)
+
+**Method Signature:**
+```php
+public function index()
+```
+
+**Returns:** `Illuminate\View\View`
+
+**Implementation:**
+```php
+public function index()
+{
+    return view('assets.index');
+}
+```
+
+**Data Returned:**
+- No additional data passed to view
+- View handles display of asset category navigation
+
+---
+
+## Route Mappings
+
+```php
+// Assets
+Route::get('assets', static fn () => (new AssetsController)->index())->name('assets.index');
+```
+
+## Related Routes
+
+The assets landing page typically links to other asset-specific controllers:
+
+**Summoner Icons:**
+```php
+Route::get('icons', static fn () => (new SummonerIconController)->index())->name('assets.icons.index');
+Route::get('icon/{summonerIcon}', static fn (SummonerIcon $summonerIcon) => (new SummonerIconController)->show($summonerIcon))->name('assets.icons.show');
+```
+
+**Emotes:**
+```php
+Route::get('emotes', static fn () => (new SummonerEmoteController)->index())->name('assets.emotes.index');
+```
+
+## Purpose
+
+This controller serves as a central hub for users to:
+- Browse available League of Legends visual assets
+- Navigate to specific asset categories (icons, emotes, etc.)
+- Discover new cosmetic content
+
+## Dependencies
+
+None - This is a minimal controller with no external dependencies beyond the base `Controller` class.
+
+## Notes
+
+- This controller does not implement any caching since it only renders a static landing page
+- The view layer handles all navigation and UI for accessing different asset types
+- No database queries or external API calls are made in this controller

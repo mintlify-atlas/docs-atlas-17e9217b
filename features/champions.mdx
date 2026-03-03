@@ -1,0 +1,143 @@
+---
+title: 'Champion Browser'
+description: 'Explore and filter through all League of Legends champions'
+icon: 'users'
+---
+
+## Overview
+
+The Champion Browser provides a comprehensive catalog of all League of Legends champions with detailed information about each character, their abilities, roles, and associated content creators.
+
+## Browsing Champions
+
+### Champion List View
+
+Access the full champion roster at `/champions`, where you'll find:
+
+- All champions ordered alphabetically by name
+- Champion portraits and titles
+- Role indicators for each champion
+- Quick navigation to individual champion pages
+
+<Info>
+The champion list is cached for 8 hours to ensure fast load times while keeping data fresh.
+</Info>
+
+### Filtering by Role
+
+Champions can be filtered by their primary roles:
+
+- **Fighter** - Melee damage dealers
+- **Mage** - Ability power casters
+- **Marksman** - Ranged physical damage
+- **Tank** - Durable frontline champions
+- **Support** - Team utility specialists
+- **Assassin** - High burst damage dealers
+
+The role filter uses dynamic JavaScript to instantly show/hide champions without page reloads.
+
+## Champion Detail Pages
+
+### Viewing Champion Information
+
+Each champion has a dedicated page at `/champion/{champion-slug}` that displays:
+
+#### Basic Information
+- Champion name and title
+- Background lore and story
+- Champion portrait and splash art
+- Release date and patch information
+
+#### Gameplay Stats
+- **Roles**: Primary and secondary positions
+- **Attack Type**: Melee or Ranged
+- **Damage Type**: Physical, Magical, or Adaptive
+- **Resource Type**: Mana, Energy, Fury, etc.
+- **Pricing**: Blue Essence (BE) and Riot Points (RP) costs
+
+#### Visual Assets
+- Full champion splash art (centered and uncentered)
+- Square champion icon
+- Champion tile image
+- Ability icons (Passive, Q, W, E, R)
+
+<Tip>
+All champion images are sourced from Community Dragon CDN for high-quality assets.
+</Tip>
+
+### Related Content
+
+Champion pages also include:
+
+#### Available Skins
+View all skins available for the champion, including:
+- Skin names and splash art
+- Rarity tiers
+- Pricing information
+- Release dates
+
+#### Featured Streamers
+Discover content creators who main the champion on platforms like:
+- Twitch
+- YouTube
+- Kick
+- Douyu
+- Huya
+
+## URL Structure
+
+Champions use SEO-friendly slug-based URLs:
+
+```
+/champion/ezreal
+/champion/miss-fortune
+/champion/master-yi
+```
+
+<Note>
+Champion slugs are automatically generated from champion names using Laravel's Sluggable package.
+</Note>
+
+## Data Attributes
+
+The champion model includes these key attributes:
+
+| Attribute | Description |
+|-----------|-------------|
+| `champion_id` | Unique Riot API identifier |
+| `name` | Champion name |
+| `title` | Champion subtitle/title |
+| `lore` | Background story |
+| `roles` | Array of champion roles |
+| `price_be` | Blue Essence cost |
+| `price_rp` | Riot Points cost |
+| `resource_type` | Resource system used |
+| `attack_type` | Melee or Ranged |
+| `adaptive_type` | Damage type |
+| `release_date` | Launch date |
+| `release_patch` | Patch version |
+
+## Caching Strategy
+
+To optimize performance:
+
+- **Champion list**: Cached for 8 hours
+- **Role data**: Cached for 8 hours
+- **Individual champions**: Cached for 3 days with related data (skins, streamers, lanes)
+
+## Best Practices
+
+<Steps>
+  <Step title="Explore by Role">
+    Use role filters to find champions that fit your playstyle
+  </Step>
+  <Step title="Review Detailed Stats">
+    Check resource types and damage types to understand champion mechanics
+  </Step>
+  <Step title="Browse Skins">
+    View all available skins directly from the champion page
+  </Step>
+  <Step title="Find Content Creators">
+    Watch featured streamers to learn champion strategies
+  </Step>
+</Steps>

@@ -1,0 +1,273 @@
+---
+title: 'Game Assets'
+description: 'Browse and search League of Legends icons and emotes'
+icon: 'image'
+---
+
+## Overview
+
+The Game Assets section provides a comprehensive, searchable catalog of all League of Legends summoner icons and emotes. Browse thousands of in-game cosmetic items with advanced filtering and search capabilities.
+
+## Asset Categories
+
+The assets hub at `/assets` provides access to two main categories:
+
+### Summoner Icons
+
+Profile icons that display in champion select and on player profiles.
+
+- **Total Collection**: All summoner icons from League's history
+- **Location**: `/icons`
+- **Pagination**: 72 icons per page
+- **Sorted By**: Icon ID (newest first)
+
+### Emotes
+
+In-game expressive animations players can use during matches.
+
+- **Total Collection**: All available emotes
+- **Location**: `/emotes`
+- **Pagination**: 72 emotes per page
+- **Sorted By**: Emote ID (newest first)
+
+<Info>
+Assets are automatically updated and sorted by release date, ensuring the newest items appear first.
+</Info>
+
+## Summoner Icons
+
+### Browsing Icons
+
+Access the icon catalog at `/icons` to explore:
+
+- High-resolution icon images
+- Icon titles and descriptions
+- Release year information
+- Legacy status indicators
+- Esports team associations
+
+### Filtering Options
+
+Icons support multiple filter parameters:
+
+#### By Title
+Search icon names with partial matching:
+```
+?filter[title]=Draven
+?filter[title]=Championship
+?filter[title]=MSI
+```
+
+#### By Esports Team
+Find team-specific icons:
+```
+?filter[esports_team]=T1
+?filter[esports_team]=Cloud9
+?filter[esports_team]=G2 Esports
+```
+
+#### By Release Year
+Filter by year released:
+```
+?filter[release_year]=2024
+?filter[release_year]=2023
+```
+
+<Tip>
+Combine multiple filters to narrow your search (e.g., esports team + year).
+</Tip>
+
+### Icon Detail Pages
+
+Each icon has a dedicated page at `/icon/{icon-slug}` showing:
+
+#### Basic Information
+- Icon title and description
+- Full-size icon image
+- Release year
+- Legacy status (available or retired)
+
+#### Esports Information
+For tournament and team icons:
+- **Esports Team**: Associated professional team
+- **Esports Region**: Competitive region (LCS, LEC, LCK, LPL, etc.)
+- **Esports Event**: Tournament or championship (Worlds, MSI, regional finals)
+
+<Card title="Legacy Icons" icon="archive">
+Legacy icons are no longer available for purchase but remain in player inventories. They're valuable collectibles from past events.
+</Card>
+
+### Icon Data Attributes
+
+| Attribute | Description |
+|-----------|-------------|
+| `icon_id` | Unique icon identifier |
+| `title` | Icon display name |
+| `description` | Icon backstory or context |
+| `release_year` | Year introduced |
+| `legacy` | Boolean - still available |
+| `image` | Image URL |
+| `esports_team` | Professional team name |
+| `esports_region` | Competitive region |
+| `esports_event` | Tournament name |
+
+### URL Structure
+
+Icon pages use slugs combining title and encoded ID:
+
+```
+/icon/qiyana-champie-2-a1b2c
+/icon/omen-of-the-cursed-revenant-d3e4f
+/icon/winterblessed-hwei-g5h6i
+```
+
+<Note>
+Slugs use Sqids encoding to create short, unique identifiers from numeric IDs.
+</Note>
+
+## Emotes
+
+### Browsing Emotes
+
+Access the emote catalog at `/emotes` to view:
+
+- Animated emote previews
+- Emote titles
+- Emote IDs for reference
+- Chronological ordering
+
+### Filtering Emotes
+
+Emotes can be filtered by title:
+
+```
+?filter[title]=Poro
+?filter[title]=Thumbs Up
+?filter[title]=Pengu
+```
+
+### Emote Data Attributes
+
+| Attribute | Description |
+|-----------|-------------|
+| `emote_id` | Unique emote identifier |
+| `title` | Emote display name |
+| `image` | Emote image/animation URL |
+
+<Info>
+Emote data is simpler than icons, focusing on the core visual and identification information.
+</Info>
+
+## Caching Strategy
+
+To optimize performance while maintaining search flexibility:
+
+### Dynamic Cache Keys
+
+Both icons and emotes use query-aware caching:
+
+```php
+'icons_' . md5(serialize(request()->query()))  // 1 hour TTL
+'emotes_' . md5(serialize(request()->query())) // 1 hour TTL
+```
+
+### Benefits
+- Different filter combinations cached separately
+- 1-hour cache provides real-time feel
+- Reduces database load for popular searches
+- Maintains filter responsiveness
+
+<Warning>
+Each unique filter combination creates a new cache entry. Popular filters benefit most from caching.
+</Warning>
+
+## Search Tips
+
+### Finding Specific Icons
+
+<Steps>
+  <Step title="Know the Category">
+    Determine if you're looking for team icons, event icons, or general icons
+  </Step>
+  <Step title="Use Specific Terms">
+    Search with championship names, team names, or event names for best results
+  </Step>
+  <Step title="Filter by Year">
+    If you remember when an icon was released, year filtering narrows results significantly
+  </Step>
+  <Step title="Check Legacy Status">
+    Use legacy filter to find rare, discontinued icons
+  </Step>
+</Steps>
+
+### Finding Specific Emotes
+
+- Search by character name (Poro, Pengu, champion names)
+- Use emotion terms (happy, sad, surprised, angry)
+- Try event names for limited-time emotes
+
+## Use Cases
+
+### For Players
+- Browse available icons and emotes
+- Find specific items by name or theme
+- Discover esports team icons
+- Plan purchases
+
+### For Collectors
+- Identify legacy items
+- Track complete sets (team icons, event series)
+- Find rare esports memorabilia
+- Catalog owned items
+
+### For Esports Fans
+- Find favorite team icons
+- Collect tournament memorabilia
+- Track regional championships
+- Support professional teams
+
+<Card title="Esports Icons" icon="trophy">
+Esports icons are released for major tournaments and team achievements. They're often limited-time and become legacy items, making them valuable collectibles.
+</Card>
+
+## Image Quality
+
+All asset images are high-resolution:
+
+- Icons: Full-size PNG format
+- Emotes: Animated where applicable
+- Optimized for web delivery
+- Clear preview thumbnails
+
+## Pagination
+
+Both catalogs use pagination for performance:
+
+- **Items per page**: 72
+- **Navigation**: Previous/Next buttons
+- **Query preservation**: Filters maintained across pages
+- **URL parameters**: Page number in query string
+
+<Tip>
+The 72-item grid provides an optimal balance between content density and page load speed.
+</Tip>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Efficient Searching">
+    Start with specific terms rather than browsing entire catalog. Use filters to narrow results quickly.
+  </Accordion>
+  
+  <Accordion title="Discovering New Items">
+    Sort by newest first (default) to see recently added icons and emotes. Check regularly for new releases.
+  </Accordion>
+  
+  <Accordion title="Finding Esports Items">
+    Use the esports_team filter rather than title search for more accurate team icon results.
+  </Accordion>
+  
+  <Accordion title="Tracking Favorites">
+    Note icon/emote IDs or URLs to quickly return to specific items you're interested in.
+  </Accordion>
+</AccordionGroup>

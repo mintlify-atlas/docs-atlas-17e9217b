@@ -1,0 +1,518 @@
+---
+title: 'BorisStaticDataClient'
+description: 'Service for fetching League of Legends static data with automatic fallback to Meraki CDN'
+---
+
+## Overview
+
+The `BorisStaticDataClient` service provides a resilient way to fetch static League of Legends data. It implements a fallback mechanism that first attempts to fetch data from the Boris API, and automatically falls back to Meraki Analytics CDN if Boris is unavailable or returns invalid data.
+
+**Namespace:** `App\Services\BorisStaticDataClient`
+
+## Key Features
+
+- **Automatic Fallback**: Seamlessly switches from Boris to Meraki if primary source fails
+- **Payload Validation**: Validates data structure before returning results
+- **Error Handling**: Comprehensive logging and exception handling
+- **Data Normalization**: Ensures consistent data format regardless of source
+
+## Fallback Mechanism
+
+The service follows this request pattern:
+
+1. **Primary Request**: Fetch from Boris API with authentication
+2. **Validation**: Verify payload structure is valid
+3. **Fallback Trigger**: If Boris fails or returns invalid data, automatically switch to Meraki
+4. **Secondary Request**: Fetch from Meraki CDN (no authentication required)
+5. **Final Validation**: Verify Meraki payload structure
+6. **Error**: Throw exception if both sources fail
+
+## Public Methods
+
+### getChampions()
+
+Fetches the complete list of League of Legends champions with their static data.
+
+```php
+public function getChampions(): array
+```
+
+**Returns:** `array` - Normalized array of champion data
+
+**Example:**
+```php
+$client = new BorisStaticDataClient();
+$champions = $client->getChampions();
+
+// Returns normalized list format:
+// [
+//   ['id' => 1, 'name' => 'Annie', ...],
+//   ['id' => 2, 'name' => 'Olaf', ...],
+// ]
+```
+
+**Data Flow:**
+1. Calls `fetchWithFallback()` with champions endpoint
+2. Validates payload using `isChampionPayload()`
+3. Normalizes the payload to ensure list format
+
+**Endpoints:**
+- **Primary**: `/lolstaticdata/champions.json` (Boris)
+- **Fallback**: `https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions.json`
+
+---
+
+### getChampionRates()
+
+Fetches champion statistics including win rates, pick rates, and ban rates.
+
+```php
+public function getChampionRates(): array
+```
+
+**Returns:** `array` - Champion rates data with nested structure
+
+**Example:**
+```php
+$client = new BorisStaticDataClient();
+$rates = $client->getChampionRates();
+
+// Returns structure:
+// [
+//   'data' => [
+//     'championId' => ['winRate' => 52.3, 'pickRate' => 8.1, ...],
+//     ...
+//   ]
+// ]
+```
+
+**Data Flow:**
+1. Calls `fetchWithFallback()` with champion rates endpoint
+2. Validates payload using `isChampionRatesPayload()`
+3. Returns raw payload (no normalization needed)
+
+**Endpoints:**
+- **Primary**: `/lolstaticdata/championrates.json` (Boris)
+- **Fallback**: `https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/championrates.json`
+
+## Core Patterns
+
+### fetchWithFallback Pattern
+
+The `fetchWithFallback()` method is the heart of the service's resilience strategy:
+
+```php
+private function fetchWithFallback(
+    string $borisEndpoint,
+    string $merakiUrl,
+    callable $validator
+): array
+```
+
+**Parameters:**
+- `$borisEndpoint` - Boris API endpoint path
+- `$merakiUrl` - Full Meraki CDN URL
+- `$validator` - Callable that validates payload structure
+
+**Implementation Flow:**
+
+```php
+// 1. Try Boris first
+try {
+    $payload = $this->fetchFromBoris($borisEndpoint);
+    
+    if ($validator($payload)) {
+        return $payload; // Success!
+    }
+    
+    // Invalid payload, log warning
+    $this->logInvalidPayload('boris', $borisEndpoint, 'Payload shape validation failed.');
+} catch (Throwable $exception) {
+    // Boris request failed, log warning
+    Log::warning('Boris static data request failed.', [...]);
+}
+
+// 2. Fall back to Meraki
+try {
+    $payload = $this->fetchFromMeraki($merakiUrl);
+    
+    if ($validator($payload)) {
+        Log::warning('Using Meraki static data fallback.', [...]);
+        return $payload; // Fallback success!
+    }
+    
+    // Invalid payload from Meraki too
+    $this->logInvalidPayload('meraki', $merakiUrl, 'Payload shape validation failed.');
+} catch (Throwable $exception) {
+    // Meraki also failed - throw exception
+    throw new RuntimeException(
+        "Unable to fetch static data from Boris or Meraki for [{$borisEndpoint}].",
+        0,
+        $exception
+    );
+}
+
+// 3. Both sources returned invalid data
+throw new RuntimeException(
+    "Unable to validate static data payload from Boris or Meraki for [{$borisEndpoint}]."
+);
+```
+
+## Data Validation
+
+### Champion Payload Validation
+
+```php
+private function isChampionPayload(mixed $payload): bool
+{
+    if (!is_array($payload) || $payload === []) {
+        return false;
+    }
+    
+    // Handle list format: [['id' => 1, ...], ['id' => 2, ...]]
+    if (array_is_list($payload)) {
+        return isset($payload[0]['id']);
+    }
+    
+    // Handle object format: ['Annie' => ['id' => 1, ...], ...]
+    $firstChampion = reset($payload);
+    return is_array($firstChampion) && isset($firstChampion['id']);
+}
+```
+
+**Validates:**
+- Payload is a non-empty array
+- First champion has an `id` field
+- Handles both list and associative array formats
+
+### Champion Rates Payload Validation
+
+```php
+private function isChampionRatesPayload(mixed $payload): bool
+{
+    return is_array($payload) 
+        && isset($payload['data']) 
+        && is_array($payload['data']);
+}
+```
+
+**Validates:**
+- Payload is an array
+- Contains a `data` key
+- `data` value is an array
+
+## Data Normalization
+
+The service normalizes champion data to ensure consistent format:
+
+```php
+private function normalizeChampionPayload(array $payload): array
+{
+    if (array_is_list($payload)) {
+        return $payload; // Already normalized
+    }
+    
+    // Convert associative array to list
+    return array_values($payload);
+}
+```
+
+**Purpose:** Different sources may return champions as:
+- **List format**: `[['id' => 1, ...], ['id' => 2, ...]]`
+- **Object format**: `['Annie' => ['id' => 1, ...], 'Olaf' => ['id' => 2, ...]]`
+
+Normalization converts object format to list format for consistency.
+
+## HTTP Requests
+
+### Boris API Request
+
+```php
+private function fetchFromBoris(string $endpoint): mixed
+{
+    $response = Http::withHeaders([
+        'X-API-Key' => (string) config('services.boris.api_key'),
+    ])->get($this->borisUrl() . $endpoint);
+    
+    return $this->decodeResponse($response, $endpoint, 'boris');
+}
+```
+
+**Features:**
+- Adds `X-API-Key` authentication header
+- Constructs URL from config: `services.boris.url`
+- Delegates response handling to `decodeResponse()`
+
+### Meraki CDN Request
+
+```php
+private function fetchFromMeraki(string $url): mixed
+{
+    $response = Http::get($url);
+    
+    return $this->decodeResponse($response, $url, 'meraki');
+}
+```
+
+**Features:**
+- Simple GET request (no authentication)
+- Public CDN endpoint
+- Uses full URL (not relative path)
+
+### Response Processing
+
+```php
+private function decodeResponse(Response $response, string $endpoint, string $source): mixed
+{
+    // Check HTTP status
+    if (!$response->successful()) {
+        throw new RuntimeException(
+            sprintf('%s request failed with status %d.', ucfirst($source), $response->status()),
+            $response->status()
+        );
+    }
+    
+    // Decode JSON
+    $payload = $response->json();
+    
+    // Validate JSON decoding succeeded
+    if ($payload === null) {
+        throw new RuntimeException(
+            sprintf('%s returned an invalid JSON response.', ucfirst($source))
+        );
+    }
+    
+    return $payload;
+}
+```
+
+## Error Handling
+
+### Exception Types
+
+The service throws `RuntimeException` in these scenarios:
+
+1. **HTTP Failure**: Non-2xx status code from Boris or Meraki
+2. **Invalid JSON**: Response body is not valid JSON
+3. **Both Sources Failed**: Neither Boris nor Meraki returned data
+4. **Invalid Payload**: Both sources returned data that failed validation
+
+### Example Exception Messages
+
+```php
+// HTTP failure
+"Boris request failed with status 404."
+
+// Invalid JSON
+"Meraki returned an invalid JSON response."
+
+// Both sources failed
+"Unable to fetch static data from Boris or Meraki for [/lolstaticdata/champions.json]."
+
+// Both payloads invalid
+"Unable to validate static data payload from Boris or Meraki for [/lolstaticdata/champions.json]."
+```
+
+## Logging
+
+The service provides comprehensive logging for monitoring and debugging:
+
+### Warning Logs
+
+**Boris Request Failed:**
+```php
+Log::warning('Boris static data request failed.', [
+    'source' => 'boris',
+    'endpoint' => '/lolstaticdata/champions.json',
+    'status' => 500,
+    'message' => 'Connection timeout',
+]);
+```
+
+**Payload Validation Failed:**
+```php
+Log::warning('Static data payload validation failed.', [
+    'source' => 'boris',
+    'endpoint' => '/lolstaticdata/champions.json',
+    'status' => null,
+    'message' => 'Payload shape validation failed.',
+]);
+```
+
+**Fallback Activated:**
+```php
+Log::warning('Falling back to Meraki static data.', [
+    'source' => 'meraki',
+    'endpoint' => 'https://cdn.merakianalytics.com/...',
+    'message' => 'Boris request failed or returned invalid payload.',
+]);
+```
+
+**Fallback Succeeded:**
+```php
+Log::warning('Using Meraki static data fallback.', [
+    'source' => 'meraki',
+    'endpoint' => 'https://cdn.merakianalytics.com/...',
+    'message' => 'Fallback request succeeded.',
+]);
+```
+
+### Error Logs
+
+**Meraki Fallback Failed:**
+```php
+Log::error('Meraki static data fallback failed.', [
+    'source' => 'meraki',
+    'endpoint' => 'https://cdn.merakianalytics.com/...',
+    'status' => 503,
+    'message' => 'Service unavailable',
+]);
+```
+
+**Both Payloads Invalid:**
+```php
+Log::error('Boris and Meraki returned invalid static data payloads.', [
+    'source' => 'meraki',
+    'endpoint' => 'https://cdn.merakianalytics.com/...',
+    'status' => null,
+    'message' => 'Payload shape validation failed for both sources.',
+]);
+```
+
+## Configuration
+
+The service requires the following configuration in `config/services.php`:
+
+```php
+'boris' => [
+    'url' => env('BORIS_URL', 'https://api.boris.example.com'),
+    'api_key' => env('BORIS_API_KEY'),
+],
+```
+
+**Environment Variables:**
+- `BORIS_URL` - Base URL for Boris API
+- `BORIS_API_KEY` - Authentication key for Boris API
+
+## Usage Examples
+
+### Basic Usage
+
+```php
+use App\Services\BorisStaticDataClient;
+
+$client = app(BorisStaticDataClient::class);
+
+// Fetch all champions
+$champions = $client->getChampions();
+foreach ($champions as $champion) {
+    echo $champion['name'] . "\n";
+}
+
+// Fetch champion rates
+$rates = $client->getChampionRates();
+$championRates = $rates['data'];
+```
+
+### Dependency Injection
+
+```php
+use App\Services\BorisStaticDataClient;
+
+class ChampionController extends Controller
+{
+    public function __construct(
+        private BorisStaticDataClient $staticDataClient
+    ) {}
+    
+    public function index()
+    {
+        try {
+            $champions = $this->staticDataClient->getChampions();
+            return response()->json($champions);
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'error' => 'Unable to fetch champion data',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
+    }
+}
+```
+
+### Error Handling
+
+```php
+use App\Services\BorisStaticDataClient;
+use RuntimeException;
+
+$client = app(BorisStaticDataClient::class);
+
+try {
+    $champions = $client->getChampions();
+    // Process champions...
+} catch (RuntimeException $e) {
+    // Both Boris and Meraki failed
+    Log::critical('Unable to fetch champion data', [
+        'error' => $e->getMessage(),
+    ]);
+    
+    // Return cached data or show maintenance page
+    $champions = Cache::get('champions_fallback', []);
+}
+```
+
+## Best Practices
+
+### Caching
+
+Consider caching results to reduce external API calls:
+
+```php
+use Illuminate\Support\Facades\Cache;
+
+$champions = Cache::remember('champions', now()->addHours(24), function () {
+    return app(BorisStaticDataClient::class)->getChampions();
+});
+```
+
+### Monitoring
+
+Monitor fallback frequency to detect Boris API issues:
+
+```php
+// In your monitoring service
+if (str_contains($logMessage, 'Falling back to Meraki')) {
+    // Alert: Boris API experiencing issues
+    $this->alertTeam('Boris API fallback activated');
+}
+```
+
+### Testing
+
+Mock the service in tests to avoid external API calls:
+
+```php
+use App\Services\BorisStaticDataClient;
+
+$mock = $this->mock(BorisStaticDataClient::class);
+$mock->shouldReceive('getChampions')
+    ->once()
+    ->andReturn([
+        ['id' => 1, 'name' => 'Annie'],
+        ['id' => 2, 'name' => 'Olaf'],
+    ]);
+```
+
+## Related Services
+
+- **Boris API**: Primary source for static data
+- **Meraki Analytics**: Fallback CDN for static data
+- **Laravel HTTP Client**: Used for making requests
+- **Laravel Cache**: Recommended for caching results
+
+## See Also
+
+- [HTTP Client Documentation](https://laravel.com/docs/http-client)
+- [Error Handling](https://laravel.com/docs/errors)
+- [Logging](https://laravel.com/docs/logging)

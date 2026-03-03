@@ -1,0 +1,371 @@
+---
+title: Data Sources
+description: External APIs and data sources used by Heimerdinger.lol
+---
+
+## Overview
+
+Heimdinger.lol aggregates League of Legends data from multiple sources to provide comprehensive champion, skin, and asset information. The application implements a robust fallback mechanism to ensure data availability.
+
+## Primary Data Sources
+
+### 1. Boris Static Data API
+
+**URL**: `https://boris.heimerdinger.lol`
+
+Boris is the primary data source for static League of Legends data. It serves as a custom API that provides:
+
+- Champion metadata
+- Champion win rates and statistics
+- Optimized data formats
+
+**Configuration**:
+```env
+BORIS_URL=https://boris.heimerdinger.lol
+BORIS_API_KEY=your_api_key_here
+```
+
+**Endpoints**:
+- `/lolstaticdata/champions.json` - Champion data
+- `/lolstaticdata/championrates.json` - Champion statistics
+
+### 2. Meraki Analytics CDN
+
+**URL**: `https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/`
+
+Meraki Analytics serves as the fallback data source when Boris is unavailable. It provides:
+
+- Comprehensive champion data
+- Champion statistics and win rates
+- Community-maintained data
+
+**Endpoints**:
+- `champions.json` - Champion data
+- `championrates.json` - Champion statistics
+
+### 3. Community Dragon
+
+**URL**: `https://raw.communitydragon.org/` and `https://cdn.communitydragon.org/`
+
+Community Dragon provides:
+
+- Champion splash art and images
+- Skin images and assets
+- Ability icons
+- Game assets
+
+**Usage in Models** (`app/Models/Champion.php:107-136`):
+
+```php
+// Square champion icon
+public function getChampionSquareImageAttribute(): string
+{
+    return 'https://raw.communitydragon.org/pbe/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons/'
+        . $this->champion_id . '.png';
+}
+
+// Ability icons
+public function getChampionAbilityIconQAttribute(): string
+{
+    return 'https://cdn.communitydragon.org/latest/champion/'
+        . $this->champion_id . '/ability-icon/q';
+}
+```
+
+### 4. Riot Games API
+
+**Configuration**:
+```env
+RGAPI_KEY="RGAPI-00000000-0000-0000-0000-000000000000"
+```
+
+The Riot Games API is used for:
+- Real-time match data (if implemented)
+- Live game information
+- Summoner data
+
+**Note**: Not all features require the Riot API; most static data comes from Boris and Community Dragon.
+
+## BorisStaticDataClient Service
+
+The `BorisStaticDataClient` service (`app/Services/BorisStaticDataClient.php`) implements a sophisticated fallback mechanism to ensure data availability.
+
+### Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     Application Request                      │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│              BorisStaticDataClient Service                   │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+                           ▼
+              ┌────────────────────────┐
+              │  Try: Boris API (1st)  │
+              └────────┬───────────────┘
+                       │
+            ┌──────────┴──────────┐
+            │                     │
+         SUCCESS               FAILURE
+            │                     │
+            │          ┌──────────▼──────────────┐
+            │          │ Log Warning & Fallback  │
+            │          └──────────┬──────────────┘
+            │                     │
+            │                     ▼
+            │          ┌─────────────────────────┐
+            │          │ Try: Meraki CDN (2nd)   │
+            │          └────────┬────────────────┘
+            │                   │
+            │          ┌────────┴────────┐
+            │          │                 │
+            │       SUCCESS           FAILURE
+            │          │                 │
+            │          │       ┌─────────▼─────────┐
+            │          │       │ Log Error & Throw │
+            │          │       │   RuntimeException│
+            │          │       └───────────────────┘
+            │          │
+            └──────────┴────────▼
+                 Return Validated Data
+```
+
+### Fallback Mechanism
+
+The service implements a two-tier fallback system:
+
+1. **Primary**: Fetch from Boris API
+2. **Validation**: Verify payload structure
+3. **Fallback**: If Boris fails, fetch from Meraki
+4. **Validation**: Verify Meraki payload
+5. **Error**: If both fail, throw exception
+
+**Implementation** (`app/Services/BorisStaticDataClient.php:41-105`):
+
+```php
+private function fetchWithFallback(string $borisEndpoint, string $merakiUrl, callable $validator): array
+{
+    try {
+        // Try Boris first
+        $payload = $this->fetchFromBoris($borisEndpoint);
+        
+        if ($validator($payload)) {
+            return $payload;
+        }
+        
+        $this->logInvalidPayload('boris', $borisEndpoint, 'Payload shape validation failed.');
+    } catch (Throwable $exception) {
+        Log::warning('Boris static data request failed.', [
+            'source' => 'boris',
+            'endpoint' => $borisEndpoint,
+            'status' => $exception->getCode() ?: null,
+            'message' => $exception->getMessage(),
+        ]);
+    }
+    
+    // Fallback to Meraki
+    Log::warning('Falling back to Meraki static data.');
+    
+    try {
+        $payload = $this->fetchFromMeraki($merakiUrl);
+        
+        if ($validator($payload)) {
+            Log::warning('Using Meraki static data fallback.');
+            return $payload;
+        }
+        
+        $this->logInvalidPayload('meraki', $merakiUrl, 'Payload shape validation failed.');
+    } catch (Throwable $exception) {
+        Log::error('Meraki static data fallback failed.');
+        
+        throw new RuntimeException(
+            sprintf('Unable to fetch static data from Boris or Meraki for [%s].', $borisEndpoint),
+            0,
+            $exception
+        );
+    }
+    
+    throw new RuntimeException(
+        sprintf('Unable to validate static data payload from Boris or Meraki for [%s].', $borisEndpoint)
+    );
+}
+```
+
+### Payload Validation
+
+The service validates data structure before use:
+
+**Champion Data Validation** (`app/Services/BorisStaticDataClient.php:141-154`):
+
+```php
+private function isChampionPayload(mixed $payload): bool
+{
+    if (! is_array($payload) || $payload === []) {
+        return false;
+    }
+    
+    // Handle both array and object formats
+    if (array_is_list($payload)) {
+        return isset($payload[0]['id']);
+    }
+    
+    $firstChampion = reset($payload);
+    return is_array($firstChampion) && isset($firstChampion['id']);
+}
+```
+
+**Champion Rates Validation** (`app/Services/BorisStaticDataClient.php:156-159`):
+
+```php
+private function isChampionRatesPayload(mixed $payload): bool
+{
+    return is_array($payload) && isset($payload['data']) && is_array($payload['data']);
+}
+```
+
+### Data Normalization
+
+The service normalizes data formats from different sources:
+
+```php
+private function normalizeChampionPayload(array $payload): array
+{
+    // Convert associative array to list if needed
+    if (array_is_list($payload)) {
+        return $payload;
+    }
+    
+    return array_values($payload);
+}
+```
+
+## Usage Examples
+
+### Fetching Champions
+
+```php
+use App\Services\BorisStaticDataClient;
+
+$client = app(BorisStaticDataClient::class);
+
+// Get all champions with automatic fallback
+$champions = $client->getChampions();
+
+// Get champion statistics
+$championRates = $client->getChampionRates();
+```
+
+### Accessing Champion Images
+
+```php
+use App\Models\Champion;
+
+$champion = Champion::where('name', 'Heimerdinger')->first();
+
+// Splash art (via helper function)
+$splashArt = $champion->championImage;
+
+// Square icon (via Community Dragon)
+$icon = $champion->championSquareImage;
+
+// Ability icons
+$qIcon = $champion->championAbilityIconQ;
+$wIcon = $champion->championAbilityIconW;
+$eIcon = $champion->championAbilityIconE;
+$rIcon = $champion->championAbilityIconR;
+$pIcon = $champion->championAbilityIconP;
+```
+
+## Logging & Monitoring
+
+The service implements comprehensive logging:
+
+- **Warning**: Boris API failures (automatic fallback)
+- **Warning**: Payload validation failures
+- **Info**: Successful fallback to Meraki
+- **Error**: Complete failure (both sources)
+
+Logs include:
+- Source identifier (boris/meraki)
+- Endpoint URL
+- HTTP status code
+- Error message
+
+## Best Practices
+
+### Rate Limiting
+
+- Implement caching to minimize API calls
+- Use long cache durations for static data (8+ hours)
+- Respect API rate limits for Riot Games API
+
+### Error Handling
+
+```php
+try {
+    $champions = app(BorisStaticDataClient::class)->getChampions();
+} catch (RuntimeException $e) {
+    // Handle complete failure
+    Log::error('Failed to fetch champion data from all sources');
+    // Return cached data or show error to user
+}
+```
+
+### Caching Strategy
+
+```php
+use Illuminate\Support\Facades\Cache;
+
+// Cache static data for extended periods
+$champions = Cache::remember('all_champions', 60 * 60 * 24, function () {
+    return app(BorisStaticDataClient::class)->getChampions();
+});
+```
+
+## Configuration
+
+Add these environment variables to `.env`:
+
+```env
+# Boris API
+BORIS_URL=https://boris.heimerdinger.lol
+BORIS_API_KEY=your_boris_api_key
+
+# Riot Games API (optional for extended features)
+RGAPI_KEY=RGAPI-your-api-key-here
+```
+
+## API Response Examples
+
+### Champions Response
+
+```json
+[
+  {
+    "id": 427,
+    "key": "Ivern",
+    "name": "Ivern",
+    "title": "the Green Father",
+    "roles": ["Support", "Jungle"],
+    "price_be": 6300,
+    "price_rp": 975
+  }
+]
+```
+
+### Champion Rates Response
+
+```json
+{
+  "data": {
+    "427": {
+      "winRate": 51.23,
+      "pickRate": 2.45,
+      "banRate": 0.12
+    }
+  }
+}
+```

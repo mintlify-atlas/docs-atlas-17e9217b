@@ -1,0 +1,236 @@
+---
+title: Application Architecture
+description: Overview of Heimerdinger.lol's Laravel application architecture and structure
+---
+
+## Overview
+
+Heimdinger.lol is built on Laravel 11 with PHP 8.2+, following the Model-View-Controller (MVC) architectural pattern. The application integrates with multiple League of Legends data APIs to provide comprehensive champion, skin, and game asset information.
+
+## Technology Stack
+
+### Backend
+- **Framework**: Laravel 11 (PHP 8.2+)
+- **Server**: Laravel Octane (Swoole)
+- **Database**: MySQL/PostgreSQL (Eloquent ORM)
+- **Cache**: Redis/File-based caching
+- **Queue**: Laravel Queue system
+
+### Frontend
+- **Build Tool**: Vite
+- **CSS Framework**: TailwindCSS 3.3+
+- **UI Components**: Flowbite
+- **Templating**: Blade
+
+### Key Laravel Packages
+- **laravel/octane**: High-performance application server
+- **laravel/pulse**: Application monitoring
+- **spatie/laravel-backup**: Automated backups
+- **spatie/laravel-sitemap**: XML sitemap generation
+- **cviebrock/eloquent-sluggable**: Automatic slug generation
+- **spatie/laravel-query-builder**: Advanced query filtering
+
+## Application Structure
+
+### MVC Pattern
+
+Heimdinger.lol follows Laravel's MVC convention:
+
+```
+app/
+├── Http/
+│   └── Controllers/         # Handle HTTP requests
+├── Models/                  # Database models (Eloquent)
+├── Services/                # Business logic services
+├── Policies/                # Authorization policies
+├── Helpers/                 # Helper functions
+└── Console/
+    └── Commands/            # Artisan commands
+```
+
+### Controllers
+
+Controllers handle HTTP requests and return responses. They typically:
+1. Retrieve data from models or services
+2. Apply caching strategies
+3. Return views with data
+
+**Example**: `app/Http/Controllers/ChampionController.php:14-22`
+
+```php
+public function index()
+{
+    $eightHoursInSeconds = 60 * 60 * 8;
+    
+    $champions = Cache::remember('championsListAllCache', 
+        $eightHoursInSeconds, 
+        static fn() => Champion::orderBy('name')->get()
+    );
+    
+    return view('champions.index', ['champions' => $champions]);
+}
+```
+
+### Models
+
+Eloquent models represent database tables and define relationships. Key models include:
+
+- **Champion** (`app/Models/Champion.php`)
+- **ChampionSkin** (`app/Models/ChampionSkin.php`)
+- **ChampionRoles** (`app/Models/ChampionRoles.php`)
+- **SkinChroma** (`app/Models/SkinChroma.php`)
+- **Streamer** (`app/Models/Streamer.php`)
+- **SummonerIcon** (`app/Models/SummonerIcon.php`)
+- **SummonerEmote** (`app/Models/SummonerEmote.php`)
+
+**Model Features**:
+- Automatic slug generation (using Sluggable trait)
+- Eloquent relationships (HasMany, HasOne, BelongsTo)
+- Attribute casting and accessors
+- Route model binding
+
+**Example**: `app/Models/Champion.php:82-95`
+
+```php
+public function skins(): HasMany
+{
+    return $this->hasMany(ChampionSkin::class, 'champion_id', 'champion_id');
+}
+
+public function streamers()
+{
+    return $this->hasMany(Streamer::class, 'champion_id', 'champion_id');
+}
+```
+
+### Services
+
+Service classes encapsulate complex business logic:
+
+- **BorisStaticDataClient** (`app/Services/BorisStaticDataClient.php`): Fetches static game data with fallback mechanism
+
+### Routes
+
+Routes are defined in `routes/web.php` using Laravel's routing system:
+
+```php
+// Resource routes with route model binding
+Route::get('champions', static fn () => (new ChampionController)->index())
+    ->name('champions.index');
+    
+Route::get('champion/{champion}', static fn (Champion $champion) => 
+    (new ChampionController)->show($champion))
+    ->name('champions.show');
+```
+
+### Views
+
+Blade templates in `resources/views/` structure:
+
+```
+resources/views/
+├── layouts/              # Base layouts
+├── components/           # Reusable components
+├── champions/            # Champion views
+├── skins/                # Skin views
+├── icons/                # Icon views
+└── emotes/               # Emote views
+```
+
+## Data Flow
+
+### Request Lifecycle
+
+1. **Routing**: Request hits a route defined in `routes/web.php`
+2. **Controller**: Route invokes a controller method
+3. **Caching**: Controller checks cache for data
+4. **Model/Service**: If cache miss, fetch from database or external API
+5. **Response**: Controller returns a Blade view with data
+6. **View Rendering**: Blade compiles template with data
+7. **Frontend**: Vite-compiled assets enhance the page
+
+### Caching Strategy
+
+Heimdinger.lol implements aggressive caching to minimize database queries and API calls:
+
+```php
+// 8-hour cache for champion lists
+$champions = Cache::remember('championsListAllCache', 
+    60 * 60 * 8, 
+    static fn() => Champion::orderBy('name')->get()
+);
+
+// 3-day cache for individual champions
+$champion = Cache::remember('championShowCache' . $champion->slug, 
+    60 * 60 * 24 * 3, 
+    static fn() => $champion->load('streamers', 'skins', 'lanes')
+);
+```
+
+### Database Schema
+
+Key tables (see `database/migrations/`):
+
+- `champions`: Core champion data
+- `champion_skins`: Skin information
+- `skin_chromas`: Chroma variants
+- `champion_roles`: Lane/role statistics
+- `streamers`: Featured streamers per champion
+- `summoner_icons`: Profile icon data
+- `summoner_emotes`: Emote data
+
+## Helper Functions
+
+Global helper functions in `app/Helpers/HelperFunctions.php`:
+
+- `getRoleIcon()`: Get role icon paths
+- `getRoleIconSvg()`: Get role SVG identifiers
+- `getChampionImage()`: Retrieve champion images with caching
+- `getCommitHash()`: Get current git commit hash
+
+## Performance Optimizations
+
+### Laravel Octane
+
+The application runs on Laravel Octane with Swoole for high performance:
+- Keeps application in memory
+- Handles concurrent requests efficiently
+- Reduces bootstrap overhead
+
+### Caching Layers
+
+1. **Query Cache**: Eloquent query results
+2. **View Cache**: Compiled Blade templates
+3. **Asset Cache**: Vite-compiled static assets
+4. **HTTP Cache**: Static data from external APIs
+
+### Eager Loading
+
+Relationships are eager-loaded to prevent N+1 queries:
+
+```php
+$champion->load('streamers', 'skins', 'lanes');
+```
+
+## Monitoring & Logging
+
+- **Laravel Pulse**: Real-time application monitoring
+- **Discord Logging**: Error notifications via Discord webhooks
+- **Standard Logging**: Laravel log channels for debugging
+
+## Deployment
+
+The application follows Laravel's deployment best practices:
+
+1. Composer dependencies optimized for production
+2. Assets compiled with Vite
+3. Configuration cached
+4. Routes cached
+5. Views pre-compiled
+
+## Development Tools
+
+- **Laravel Pint**: Code formatting (PSR-12)
+- **Laravel Debugbar**: Development debugging
+- **Laravel IDE Helper**: IDE autocomplete support
+- **Rector**: PHP code modernization

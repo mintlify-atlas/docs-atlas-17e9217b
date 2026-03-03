@@ -1,0 +1,196 @@
+---
+title: 'Skin Catalog'
+description: 'Browse and filter champion skins with chromas'
+icon: 'palette'
+---
+
+## Overview
+
+The Skin Catalog provides a searchable, filterable collection of all League of Legends champion skins, complete with detailed information about rarity tiers, pricing, chromas, and cosmetic features.
+
+## Browsing Skins
+
+### Skin Gallery
+
+Access the full skin collection at `/skins` with these features:
+
+- Paginated grid view (16 skins per page)
+- High-quality splash art for each skin
+- Rarity tier indicators with color coding
+- Champion association
+- Quick navigation to detailed skin pages
+
+<Info>
+The skin catalog uses HTMX for smooth, dynamic filtering without full page reloads.
+</Info>
+
+## Filtering Options
+
+### Filter by Skin Name
+
+Search for specific skins using partial name matching:
+
+```
+?filter[name]=PROJECT
+?filter[name]=Star Guardian
+?filter[name]=HEARTSTEEL
+```
+
+This searches the `skin_name` field and returns all matching results.
+
+### Filter by Rarity
+
+Filter skins by their rarity tier:
+
+```
+?filter[rarity]=Legendary
+?filter[rarity]=Ultimate
+?filter[rarity]=Mythic
+```
+
+<Note>
+Filtering is powered by Spatie's Laravel Query Builder for flexible, performant queries.
+</Note>
+
+## Rarity Tiers
+
+Skins are categorized into distinct rarity levels, each with unique styling:
+
+| Rarity | Color Code | Price Range |
+|--------|-----------|-------------|
+| **Common** | Stone (text-stone-300) | 520-750 RP |
+| **Rare** | Pink (text-pink-300) | 975 RP |
+| **Epic** | Blue (text-blue-400) | 1350 RP |
+| **Legendary** | Red (text-red-500) | 1820 RP |
+| **Ultimate** | Yellow (text-yellow-400) | 3250+ RP |
+| **Mythic** | Purple (text-purple-500) | Special |
+| **Transcendent** | Violet (text-violet-400) | Special |
+| **Exalted** | Light Violet (text-violet-300) | Special |
+
+<Tip>
+Rarity determines not just price, but also the level of new features like animations, voice lines, and visual effects.
+</Tip>
+
+## Skin Detail Pages
+
+### Accessing Skin Information
+
+Each skin has a dedicated page at `/skin/{skin-slug}` that includes:
+
+#### Visual Content
+- Full splash art (centered and uncentered versions)
+- Loading screen portrait
+- Tile image
+- Chroma variations (if available)
+
+#### Skin Details
+- **Skin Name**: Official skin title
+- **Champion**: Associated champion with link
+- **Rarity Tier**: Visual indicator with color
+- **Price**: RP cost (if applicable)
+- **Release Date**: Launch date
+- **Availability**: Available, Legacy, Limited, or Upcoming
+- **Loot Eligibility**: Whether obtainable from hextech crafting
+
+#### Cosmetic Features
+
+Detailed breakdown of what the skin includes:
+
+- **New Visual Effects**: Custom spell effects
+- **New Animations**: Unique movement or ability animations
+- **New Recall**: Custom recall animation
+- **New Voice**: Updated voice processing/filter
+- **New Quotes**: Unique voice lines
+
+<Card title="Skin Lore" icon="book">
+Many skins include their own lore separate from the champion's base story, adding depth to skin universes like Star Guardian, PROJECT, or K/DA.
+</Card>
+
+#### Production Credits
+- **Skin Line**: Associated thematic universe
+- **Voice Actor**: Voice talent information (if different from base)
+- **Splash Artist**: Artist(s) who created the splash art
+
+### Chroma Variations
+
+Skins with chromas display all available color variants:
+
+- Each chroma's unique color palette
+- Chroma names and identifiers
+- Visual previews
+
+<Info>
+Chromas are loaded via the `chromas()` relationship, linking via `full_skin_id`.
+</Info>
+
+## URL Structure
+
+Skins use slug-based URLs generated from the skin name:
+
+```
+/skin/dark-cosmic-jhin
+/skin/heartsteel-ezreal
+/skin/project-vayne
+```
+
+## Data Attributes
+
+The skin model includes comprehensive attributes:
+
+| Attribute | Description |
+|-----------|-------------|
+| `champion_id` | Associated champion |
+| `full_skin_id` | Complete skin identifier |
+| `skin_id` | Skin variant number |
+| `skin_name` | Display name |
+| `lore` | Skin backstory |
+| `availability` | Current availability status |
+| `loot_eligible` | Hextech crafting eligibility |
+| `rp_price` | Riot Points cost |
+| `rarity` | Tier classification |
+| `release_date` | Launch date |
+| `associated_skinline` | Thematic universe(s) |
+| `new_effects` | Boolean for VFX |
+| `new_animations` | Boolean for animations |
+| `new_recall` | Boolean for recall |
+| `new_voice` | Boolean for voice processing |
+| `new_quotes` | Boolean for voice lines |
+| `voice_actor` | Voice talent array |
+| `splash_artist` | Artist credit array |
+
+## Caching
+
+Individual skin pages are cached for 48 hours with all relationships loaded:
+
+```php
+'championSkinShowCache' . $skin->slug // 48 hour TTL
+```
+
+<Warning>
+Filtered skin searches are not cached to ensure real-time search results.
+</Warning>
+
+## Image Sources
+
+All skin images are sourced from Community Dragon CDN:
+
+- **Splash Art**: Full resolution centered and uncentered variants
+- **Loading Screen**: Portrait-oriented champion select image
+- **Tile**: Square format for grid displays
+
+## Best Practices
+
+<Steps>
+  <Step title="Use Filters Effectively">
+    Combine name and rarity filters to narrow down your search
+  </Step>
+  <Step title="Check Cosmetic Features">
+    Review what new features each skin includes before purchasing
+  </Step>
+  <Step title="Explore Chromas">
+    Many skins have multiple chroma variants for customization
+  </Step>
+  <Step title="View Full Splash Art">
+    Click through to detail pages for high-resolution artwork
+  </Step>
+</Steps>

@@ -1,0 +1,163 @@
+---
+title: 'ChampionSkinController'
+description: 'HTTP controller for managing champion skin display, filtering, and pagination'
+---
+
+## Overview
+
+The `ChampionSkinController` handles HTTP requests for displaying and filtering champion skins. It uses Spatie's QueryBuilder for advanced filtering capabilities and supports HTMX for partial page updates.
+
+**Location:** `app/Http/Controllers/ChampionSkinController.php`
+
+## Methods
+
+### index()
+
+Displays a paginated, filterable listing of all champion skins.
+
+**Route:** `GET /skins` (named route: `skins.index`)
+
+**Method Signature:**
+```php
+public function index(Request $request)
+```
+
+**Parameters:**
+- `$request` (Request) - HTTP request containing optional filter parameters
+
+**Returns:** `Illuminate\View\View`
+
+**Query Parameters:**
+- `filter[name]` (string) - Partial match on skin name
+- `filter[rarity]` (string) - Exact match on skin rarity (Common, Rare, Epic, Legendary, Mythic, Ultimate, Transcendent, Exalted)
+- `page` (int) - Page number for pagination
+
+**Pagination:** 16 items per page
+
+**Implementation:**
+```php
+public function index(Request $request)
+{
+    $skins = QueryBuilder::for(ChampionSkin::class)
+        ->allowedFilters(AllowedFilter::partial('name', 'skin_name'), 'rarity')
+        ->paginate(16)
+        ->appends(request()->query());
+
+    $rarityColor = [
+        'Common' => 'text-stone-300',
+        'Epic' => 'text-blue-400',
+        'Legendary' => 'text-red-500',
+        'Rare' => 'text-pink-300',
+        'Mythic' => 'text-purple-500',
+        'Ultimate' => 'text-yellow-400',
+        'Transcendent' => 'text-violet-400',
+        'Exalted' => 'text-violet-300',
+    ];
+
+    return view('skins.index', ['skins' => $skins, 'rarityColor' => $rarityColor])
+        ->fragmentIf($request->hasHeader('HX-Request'), 'skin-list');
+}
+```
+
+**Filtering Logic:**
+- **Name Filter:** Uses partial matching against the `skin_name` column
+- **Rarity Filter:** Exact match on the `rarity` column
+
+**Rarity Color Mapping:**
+```php
+'Common' => 'text-stone-300'
+'Rare' => 'text-pink-300'
+'Epic' => 'text-blue-400'
+'Legendary' => 'text-red-500'
+'Mythic' => 'text-purple-500'
+'Ultimate' => 'text-yellow-400'
+'Transcendent' => 'text-violet-400'
+'Exalted' => 'text-violet-300'
+```
+
+**HTMX Support:**
+- Returns only the `skin-list` fragment when request contains `HX-Request` header
+- Enables smooth partial page updates without full page reload
+
+**Example Requests:**
+```
+GET /skins
+GET /skins?filter[name]=star+guardian
+GET /skins?filter[rarity]=Legendary
+GET /skins?filter[name]=project&filter[rarity]=Epic&page=2
+```
+
+---
+
+### show()
+
+Displays detailed information for a specific champion skin.
+
+**Route:** `GET /skin/{championSkin}` (named route: `skins.show`)
+
+**Method Signature:**
+```php
+public function show(ChampionSkin $championSkin)
+```
+
+**Parameters:**
+- `$championSkin` (ChampionSkin) - Laravel route model binding automatically resolves the skin by slug
+
+**Returns:** `Illuminate\View\View`
+
+**Caching:** 
+- Skin details cached for 48 hours
+- Cache key includes skin slug for uniqueness
+
+**Eager Loaded Relationships:**
+- `champion` - The champion this skin belongs to
+- `chromas` - Available color variations for this skin
+
+**Implementation:**
+```php
+public function show(ChampionSkin $championSkin)
+{
+    $skin = Cache::remember(
+        'championSkinShowCache'.$championSkin->slug,
+        60 * 60 * 48,
+        static fn () => $championSkin->load('champion', 'chromas')
+    );
+
+    return view('skins.show', ['skin' => $skin]);
+}
+```
+
+**Data Returned:**
+- `skin` - ChampionSkin model with champion and chromas relationships loaded
+
+---
+
+## Route Mappings
+
+```php
+// Skins
+Route::get('skins', static fn (Request $request) => (new ChampionSkinController)->index($request))->name('skins.index');
+Route::get('skin/{championSkin}', static fn (ChampionSkin $championSkin) => (new ChampionSkinController)->show($championSkin))->name('skins.show');
+```
+
+## Dependencies
+
+- `App\Models\ChampionSkin` - Champion skin model
+- `Illuminate\Http\Request` - HTTP request
+- `Illuminate\Support\Facades\Cache` - Laravel caching facade
+- `Spatie\QueryBuilder\QueryBuilder` - Advanced query filtering
+- `Spatie\QueryBuilder\AllowedFilter` - Filter definitions
+
+## Unused Methods
+
+The following resource controller methods exist but are not implemented:
+- `create()` - Empty placeholder
+- `store()` - Empty placeholder
+- `edit()` - Empty placeholder
+- `update()` - Empty placeholder
+- `destroy()` - Empty placeholder
+
+## Related Controllers
+
+- [ChampionController](/api/controllers/champion-controller) - Manages champion display
+- [SaleController](/api/controllers/sale-controller) - Handles skin sales rotation

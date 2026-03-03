@@ -1,0 +1,305 @@
+---
+title: 'Environment Variables'
+description: 'Configure your Heimerdinger.lol application with environment variables'
+---
+
+## Overview
+
+Heimerdinger.lol uses environment variables to configure the application. Copy `.env.example` to `.env` and configure the following variables for your environment.
+
+## Application Settings
+
+<ParamField path="APP_NAME" type="string" default="Heimerdinger">
+  The name of your application
+</ParamField>
+
+<ParamField path="APP_ENV" type="string" default="local">
+  Application environment (`local`, `production`, `staging`)
+</ParamField>
+
+<ParamField path="APP_KEY" type="string" required>
+  Application encryption key. Generate using `php artisan key:generate`
+</ParamField>
+
+<Warning>
+  Never commit your `APP_KEY` to version control. Generate a unique key for each environment.
+</Warning>
+
+<ParamField path="APP_DEBUG" type="boolean" default="true">
+  Enable debug mode. Set to `false` in production
+</ParamField>
+
+<ParamField path="APP_TIMEZONE" type="string" default="Europe/Amsterdam">
+  Application timezone
+</ParamField>
+
+<ParamField path="APP_URL" type="string" default="http://127.0.0.1:8000">
+  Base URL of your application
+</ParamField>
+
+<ParamField path="APP_LOCALE" type="string" default="en">
+  Default application locale
+</ParamField>
+
+<ParamField path="APP_FALLBACK_LOCALE" type="string" default="en">
+  Fallback locale when current locale is not available
+</ParamField>
+
+<ParamField path="APP_FAKER_LOCALE" type="string" default="en_US">
+  Locale for Faker library (testing/seeding)
+</ParamField>
+
+<ParamField path="APP_STAGING" type="boolean" default="false">
+  Whether the application is running in staging mode
+</ParamField>
+
+## Security Settings
+
+<ParamField path="BCRYPT_ROUNDS" type="integer" default="12">
+  Number of bcrypt hashing rounds for password encryption
+</ParamField>
+
+<ParamField path="LOGIN_ROUTE_NAME" type="string" default="/your/secret/login/route">
+  Custom login route path for admin access
+</ParamField>
+
+<Warning>
+  Change the `LOGIN_ROUTE_NAME` to a secret path to protect your admin login from unauthorized access.
+</Warning>
+
+<ParamField path="HCAPTCHA_SECRET" type="string" required>
+  hCaptcha secret key for bot protection
+</ParamField>
+
+<ParamField path="HCAPTCHA_SITEKEY" type="string" required>
+  hCaptcha site key for frontend integration
+</ParamField>
+
+<ParamField path="HONEYPOT_NAME" type="string" default="honeypot">
+  Name of the honeypot field for spam protection
+</ParamField>
+
+## Laravel Octane
+
+<ParamField path="OCTANE_SERVER" type="string" default="swoole">
+  Octane server type (`swoole` or `roadrunner`)
+</ParamField>
+
+<ParamField path="OCTANE_HTTPS" type="boolean" default="false">
+  Enable HTTPS for Octane server
+</ParamField>
+
+## Session & Caching
+
+<ParamField path="SESSION_DRIVER" type="string" default="database">
+  Session storage driver
+</ParamField>
+
+<ParamField path="SESSION_LIFETIME" type="integer" default="120">
+  Session lifetime in minutes
+</ParamField>
+
+<ParamField path="SESSION_ENCRYPT" type="boolean" default="false">
+  Encrypt session data
+</ParamField>
+
+<ParamField path="SESSION_PATH" type="string" default="/">
+  Session cookie path
+</ParamField>
+
+<ParamField path="SESSION_DOMAIN" type="string" default="null">
+  Session cookie domain
+</ParamField>
+
+<ParamField path="CACHE_STORE" type="string" default="file">
+  Cache storage driver (`file`, `redis`, `memcached`)
+</ParamField>
+
+<ParamField path="QUEUE_CONNECTION" type="string" default="sync">
+  Queue connection type (`sync`, `database`, `redis`)
+</ParamField>
+
+## Filesystem & Storage
+
+<ParamField path="FILESYSTEM_DISK" type="string" default="local">
+  Default filesystem disk
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_ACCESS_KEY_ID" type="string">
+  Cloudflare R2 access key ID for object storage
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_SECRET_ACCESS_KEY" type="string">
+  Cloudflare R2 secret access key
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_BUCKET" type="string">
+  Cloudflare R2 bucket name
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_ENDPOINT" type="string">
+  Cloudflare R2 endpoint URL
+</ParamField>
+
+<ParamField path="CLOUDFLARE_R2_URL" type="string">
+  Public URL for Cloudflare R2 bucket
+</ParamField>
+
+## Logging
+
+<ParamField path="LOG_CHANNEL" type="string" default="stack">
+  Default log channel
+</ParamField>
+
+<ParamField path="LOG_STACK" type="string" default="single,discord">
+  Comma-separated list of log channels for stack driver
+</ParamField>
+
+<ParamField path="LOG_LEVEL" type="string" default="debug">
+  Minimum log level (`debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, `emergency`)
+</ParamField>
+
+<ParamField path="LOG_DEPRECATIONS_CHANNEL" type="string" default="null">
+  Channel for logging deprecation warnings
+</ParamField>
+
+<ParamField path="LOG_DISCORD_WEBHOOK_URL" type="string">
+  Discord webhook URL for log notifications
+</ParamField>
+
+<ParamField path="DISCORD_ALERT_WEBHOOK" type="string">
+  Discord webhook URL for application alerts
+</ParamField>
+
+## External Services
+
+<ParamField path="CLOUDFLARE_ZONE_ID" type="string">
+  Cloudflare zone ID for your domain
+</ParamField>
+
+<ParamField path="CLOUDFLARE_AUTH_BEARER" type="string">
+  Cloudflare API authentication bearer token
+</ParamField>
+
+<ParamField path="GTAG_MEASUREMENT_ID" type="string" default="G-XXXXXXXXXX">
+  Google Analytics measurement ID
+</ParamField>
+
+<ParamField path="USER_AGENT" type="string" default="Heimerdinger/1.0 (Heimerdinger.lol) PHP">
+  User agent string for external API requests
+</ParamField>
+
+## Mail Configuration
+
+<ParamField path="MAIL_MAILER" type="string" default="smtp">
+  Mail driver (`smtp`, `sendmail`, `mailgun`, `ses`, `postmark`, `log`)
+</ParamField>
+
+<ParamField path="MAIL_HOST" type="string" default="mailpit">
+  SMTP server hostname
+</ParamField>
+
+<ParamField path="MAIL_PORT" type="integer" default="1025">
+  SMTP server port
+</ParamField>
+
+<ParamField path="MAIL_USERNAME" type="string">
+  SMTP authentication username
+</ParamField>
+
+<ParamField path="MAIL_PASSWORD" type="string">
+  SMTP authentication password
+</ParamField>
+
+<ParamField path="MAIL_ENCRYPTION" type="string">
+  SMTP encryption method (`tls`, `ssl`)
+</ParamField>
+
+<ParamField path="MAIL_FROM_ADDRESS" type="string" default="hello@example.com">
+  Default from address for outgoing emails
+</ParamField>
+
+<ParamField path="MAIL_FROM_NAME" type="string" default="${APP_NAME}">
+  Default from name for outgoing emails
+</ParamField>
+
+## Redis Configuration
+
+<ParamField path="REDIS_HOST" type="string" default="127.0.0.1">
+  Redis server hostname
+</ParamField>
+
+<ParamField path="REDIS_PASSWORD" type="string" default="null">
+  Redis server password
+</ParamField>
+
+<ParamField path="REDIS_PORT" type="integer" default="6379">
+  Redis server port
+</ParamField>
+
+## Memcached Configuration
+
+<ParamField path="MEMCACHED_HOST" type="string" default="127.0.0.1">
+  Memcached server hostname
+</ParamField>
+
+## Broadcasting
+
+<ParamField path="BROADCAST_CONNECTION" type="string" default="log">
+  Broadcasting driver (`pusher`, `redis`, `log`, `null`)
+</ParamField>
+
+## Maintenance Mode
+
+<ParamField path="APP_MAINTENANCE_DRIVER" type="string" default="file">
+  Maintenance mode storage driver
+</ParamField>
+
+<ParamField path="APP_MAINTENANCE_STORE" type="string" default="database">
+  Maintenance mode data store
+</ParamField>
+
+## Feature Flags
+
+<ParamField path="SALES_ENABLED" type="boolean" default="false">
+  Enable or disable fetching live Sale Rotation data from external API. Set to `true` to enable, `false` to show maintenance message.
+</ParamField>
+
+## Vite Configuration
+
+These variables are used during asset compilation:
+
+<ParamField path="VITE_APP_NAME" type="string" default="${APP_NAME}">
+  Application name available to frontend
+</ParamField>
+
+<ParamField path="VITE_PUSHER_APP_KEY" type="string">
+  Pusher app key for frontend
+</ParamField>
+
+<ParamField path="VITE_PUSHER_HOST" type="string">
+  Pusher host for frontend
+</ParamField>
+
+<ParamField path="VITE_PUSHER_PORT" type="string">
+  Pusher port for frontend
+</ParamField>
+
+<ParamField path="VITE_PUSHER_SCHEME" type="string">
+  Pusher scheme (http/https) for frontend
+</ParamField>
+
+<ParamField path="VITE_PUSHER_APP_CLUSTER" type="string">
+  Pusher app cluster for frontend
+</ParamField>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="API Keys" icon="key" href="/configuration/api-keys">
+    Configure Riot Games API and other integrations
+  </Card>
+  <Card title="Database" icon="database" href="/configuration/database">
+    Set up MySQL database and run migrations
+  </Card>
+</CardGroup>

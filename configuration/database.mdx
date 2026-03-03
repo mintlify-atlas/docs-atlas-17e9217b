@@ -1,0 +1,419 @@
+---
+title: 'Database Configuration'
+description: 'Set up MySQL database and run migrations for Heimerdinger.lol'
+---
+
+## Overview
+
+Heimerdinger.lol uses MySQL as its primary database. This guide covers database configuration, schema setup, and running migrations.
+
+## Database Requirements
+
+- MySQL 8.0 or higher
+- Recommended: UTF8MB4 character set for full Unicode support
+- Sufficient storage for champion data, skins, icons, emotes, and user data
+
+## Configuration
+
+Configure your database connection in the `.env` file:
+
+<ParamField path="DB_CONNECTION" type="string" default="mysql">
+  Database driver (default: `mysql`)
+  
+  ```bash .env
+  DB_CONNECTION=mysql
+  ```
+</ParamField>
+
+<ParamField path="DB_HOST" type="string" default="127.0.0.1">
+  Database server hostname
+  
+  ```bash .env
+  DB_HOST=127.0.0.1
+  ```
+</ParamField>
+
+<ParamField path="DB_PORT" type="integer" default="3306">
+  Database server port
+  
+  ```bash .env
+  DB_PORT=3306
+  ```
+</ParamField>
+
+<ParamField path="DB_DATABASE" type="string" default="heimerdinger_db">
+  Database name
+  
+  ```bash .env
+  DB_DATABASE=heimerdinger_db
+  ```
+</ParamField>
+
+<ParamField path="DB_USERNAME" type="string" default="root">
+  Database username
+  
+  ```bash .env
+  DB_USERNAME=your_username
+  ```
+</ParamField>
+
+<ParamField path="DB_PASSWORD" type="string" default="password">
+  Database password
+  
+  ```bash .env
+  DB_PASSWORD=your_secure_password
+  ```
+</ParamField>
+
+<Warning>
+  Use a strong password for production databases. Never use default passwords like "password" or "root" in production.
+</Warning>
+
+### Advanced Configuration
+
+<ParamField path="DB_URL" type="string">
+  Complete database connection URL (alternative to individual parameters)
+  
+  ```bash .env
+  DB_URL=mysql://username:password@localhost:3306/database_name
+  ```
+</ParamField>
+
+<ParamField path="DB_SOCKET" type="string">
+  Unix socket path for local MySQL connections
+  
+  ```bash .env
+  DB_SOCKET=/var/run/mysqld/mysqld.sock
+  ```
+</ParamField>
+
+<ParamField path="DB_CHARSET" type="string" default="utf8mb4">
+  Database character set
+</ParamField>
+
+<ParamField path="DB_COLLATION" type="string" default="utf8mb4_unicode_ci">
+  Database collation
+</ParamField>
+
+## Creating the Database
+
+Create your MySQL database:
+
+```bash
+# Connect to MySQL
+mysql -u root -p
+
+# Create database
+CREATE DATABASE heimerdinger_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+# Create user and grant privileges (optional)
+CREATE USER 'heimerdinger_user'@'localhost' IDENTIFIED BY 'your_secure_password';
+GRANT ALL PRIVILEGES ON heimerdinger_db.* TO 'heimerdinger_user'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+```
+
+## Running Migrations
+
+Migrations set up all required database tables and schema:
+
+```bash
+# Run all pending migrations
+php artisan migrate
+
+# Run migrations in production (with confirmation)
+php artisan migrate --force
+```
+
+<Warning>
+  Always backup your database before running migrations in production.
+</Warning>
+
+## Database Schema
+
+The application creates the following main tables:
+
+### Core Tables
+
+#### `users`
+Stores user accounts and authentication data.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| name | string | User's name |
+| email | string | Unique email address |
+| email_verified_at | timestamp | Email verification timestamp |
+| password | string | Hashed password |
+| admin | boolean | Admin flag (added via migration) |
+| remember_token | string | Remember me token |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `sessions`
+Stores user session data.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | string | Primary key (session ID) |
+| user_id | bigint | Foreign key to users (nullable) |
+| ip_address | string | User's IP address |
+| user_agent | text | Browser user agent |
+| payload | longtext | Session data |
+| last_activity | integer | Last activity timestamp (indexed) |
+
+### League of Legends Data
+
+#### `champions`
+Stores champion information from Riot API.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| champion_id | integer | Riot champion ID (unique) |
+| key | string | Champion key/identifier (unique) |
+| name | string | Champion name |
+| title | string | Champion title |
+| slug | string | URL-friendly slug (unique, added via migration) |
+| lore | longtext | Champion lore (nullable) |
+| roles | json | Champion roles array |
+| price_be | integer | Blue Essence price |
+| price_rp | integer | Riot Points price |
+| resource_type | string | Resource type (Mana, Energy, etc.) |
+| attack_type | string | Attack type (Melee, Ranged) |
+| adaptive_type | string | Adaptive damage type |
+| release_date | string | Release date |
+| release_patch | string | Release patch version |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `champion_skins`
+Stores champion skin data.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| champion_id | integer | Foreign key to champions |
+| full_skin_id | bigint | Unique full skin identifier (unique) |
+| skin_id | integer | Skin ID |
+| skin_name | string | Skin name |
+| slug | string | URL-friendly slug (added via migration, indexed) |
+| lore | longtext | Skin lore |
+| availability | string | Availability status (indexed) |
+| loot_eligible | boolean | Loot eligibility |
+| rp_price | bigint | RP price |
+| rarity | string | Skin rarity (indexed) |
+| release_date | string | Release date (indexed) |
+| associated_skinline | json | Associated skin line |
+| new_effects | boolean | Has new effects |
+| new_animations | boolean | Has new animations |
+| new_recall | boolean | Has new recall |
+| new_voice | boolean | Has new voice |
+| new_quotes | boolean | Has new quotes |
+| voice_actor | json | Voice actor information |
+| splash_artist | json | Splash art artist |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `skin_chromas`
+Stores chroma variants for skins.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| full_skin_id | bigint | Foreign key to champion_skins |
+| chroma_id | integer | Chroma ID (added via migration) |
+| skin_name | string | Skin name |
+| chroma_name | string | Chroma name |
+| slug | string | URL-friendly slug (added via migration) |
+| chroma_colors | json | Color information |
+| chroma_image | string | Chroma image path |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `champion_roles`
+Associates champions with their roles.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| champion_id | integer | Foreign key to champions |
+| role | string | Role (Top, Jungle, Mid, ADC, Support) |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `summoner_icons`
+Stores summoner icon data.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| icon_id | integer | Icon ID |
+| title | string | Icon title (nullable, indexed) |
+| description | string | Icon description (nullable) |
+| release_year | integer | Release year (nullable, indexed) |
+| legacy | boolean | Legacy status |
+| image | string | Image path |
+| esports_team | string | Associated esports team (nullable, indexed) |
+| esports_region | string | Esports region (nullable) |
+| esports_event | string | Esports event (nullable) |
+| slug | string | URL-friendly slug (unique) |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `summoner_emotes`
+Stores summoner emote data.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| emote_id | integer | Emote ID |
+| title | string | Emote title |
+| image | string | Image path |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `champion_images`
+Stores champion image URLs.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| champion_id | integer | Foreign key to champions |
+| image_type | string | Image type (splash, icon, etc.) |
+| image_url | string | Image URL |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+#### `streamers`
+Stores streamer information for champions.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | bigint | Primary key |
+| champion_id | integer | Foreign key to champions |
+| platform | enum | Platform (twitch, youtube, kick, douyu, huya) |
+| username | string | Streamer username |
+| displayname | string | Display name |
+| created_at | timestamp | Creation timestamp |
+| updated_at | timestamp | Last update timestamp |
+
+### System Tables
+
+#### `migrations`
+Tracks applied database migrations.
+
+#### `personal_access_tokens`
+Stores API tokens for authentication.
+
+#### `failed_jobs`
+Logs failed queue jobs.
+
+#### `password_reset_tokens`
+Stores password reset tokens.
+
+#### `contact_submissions`
+Stores contact form submissions.
+
+#### `pulse_*` tables
+Laravel Pulse monitoring tables for application insights.
+
+## Performance Indexes
+
+The database includes performance indexes on frequently queried columns:
+
+### champion_skins indexes:
+- `availability` - For filtering by availability status
+- `release_date` - For sorting by release date
+- `slug` - For URL lookups
+- `rarity` - For filtering by skin rarity
+
+### summoner_icons indexes:
+- `title` - For text searches
+- `esports_team` - For filtering by team
+- `release_year` - For filtering by year
+
+## Database Maintenance
+
+### Backing Up
+
+```bash
+# Create backup
+mysqldump -u username -p heimerdinger_db > backup.sql
+
+# Create backup with gzip compression
+mysqldump -u username -p heimerdinger_db | gzip > backup.sql.gz
+```
+
+### Restoring
+
+```bash
+# Restore from backup
+mysql -u username -p heimerdinger_db < backup.sql
+
+# Restore from compressed backup
+gunzip < backup.sql.gz | mysql -u username -p heimerdinger_db
+```
+
+### Rolling Back Migrations
+
+```bash
+# Rollback last migration batch
+php artisan migrate:rollback
+
+# Rollback specific number of migrations
+php artisan migrate:rollback --step=5
+
+# Reset all migrations (WARNING: destroys all data)
+php artisan migrate:reset
+
+# Rollback and re-run all migrations
+php artisan migrate:refresh
+```
+
+<Warning>
+  Rolling back migrations will delete data. Always backup your database before performing rollback operations.
+</Warning>
+
+## Troubleshooting
+
+### Connection Issues
+
+If you cannot connect to the database:
+
+1. Verify MySQL is running: `systemctl status mysql`
+2. Check credentials in `.env` file
+3. Ensure database exists: `SHOW DATABASES;`
+4. Check user permissions: `SHOW GRANTS FOR 'username'@'localhost';`
+
+### Migration Errors
+
+```bash
+# Check migration status
+php artisan migrate:status
+
+# Clear config cache
+php artisan config:clear
+
+# Run migrations with verbose output
+php artisan migrate -v
+```
+
+### Character Encoding Issues
+
+Ensure your database uses UTF8MB4:
+
+```sql
+ALTER DATABASE heimerdinger_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment">
+    Configure application settings
+  </Card>
+  <Card title="API Keys" icon="key" href="/configuration/api-keys">
+    Set up Riot Games API and other integrations
+  </Card>
+</CardGroup>

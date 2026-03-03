@@ -1,0 +1,379 @@
+---
+title: Features
+description: Explore all the powerful features of Heimerdinger.lol, from champion browsing to player profiles.
+---
+
+# Features Overview
+
+Heimerding.lol provides a comprehensive set of features for League of Legends players and enthusiasts. All data is sourced from official and community-trusted APIs to ensure accuracy and reliability.
+
+## Champion Database
+
+Browse and explore all available League of Legends champions with detailed information.
+
+### Key Capabilities
+
+- **Complete Champion List**: View all champions with their portraits and basic information
+- **Role Filtering**: Filter champions by their primary lane/role (Top, Jungle, Mid, ADC, Support)
+- **Champion Details**: Access detailed champion pages with:
+  - Champion lore and background
+  - All available skins
+  - Associated streamers who play the champion
+  - High-quality splash art and images
+- **Search Functionality**: Quickly find champions by name
+- **Slug-based URLs**: SEO-friendly URLs like `/champion/ahri`
+
+### Implementation Example
+
+The champion listing is efficiently cached for optimal performance:
+
+```php routes/web.php
+Route::get('champions', static fn () => 
+    (new ChampionController)->index()
+)->name('champions.index');
+
+Route::get('champion/{champion}', static fn (Champion $champion) => 
+    (new ChampionController)->show($champion)
+)->name('champions.show');
+```
+
+```php app/Http/Controllers/ChampionController.php
+public function index()
+{
+    $eightHoursInSeconds = 60 * 60 * 8;
+
+    $champions = Cache::remember('championsListAllCache', 
+        $eightHoursInSeconds, 
+        static fn() => Champion::orderBy('name')->get()
+    );
+
+    $roles = Cache::remember('championsRolesCache', 
+        $eightHoursInSeconds, 
+        static fn() => ChampionRoles::orderBy('champion_name')->get()
+    );
+
+    return view('champions.index', [
+        'champions' => $champions, 
+        'roles' => $roles
+    ]);
+}
+```
+
+<Tip>
+Champion data is cached for 8 hours to balance freshness with performance.
+</Tip>
+
+## Skin Gallery
+
+Explore the complete collection of League of Legends skins and chromas.
+
+### Features Include
+
+- **Comprehensive Skin Database**: All skins from all champions
+- **Chroma Variants**: View all color variations for skins that support chromas
+- **Pricing Information**: See RP (Riot Points) costs for each skin
+- **High-Quality Images**: Full splash art and in-game previews
+- **Skin Details**: Release dates, rarity, and theme information
+- **Advanced Filtering**: Filter by champion, price range, or availability
+- **Slug-based Navigation**: Clean URLs like `/skin/star-guardian-jinx`
+
+### Routes
+
+```php routes/web.php
+Route::get('skins', static fn (Request $request) => 
+    (new ChampionSkinController)->index($request)
+)->name('skins.index');
+
+Route::get('skin/{championSkin}', static fn (ChampionSkin $championSkin) => 
+    (new ChampionSkinController)->show($championSkin)
+)->name('skins.show');
+```
+
+## Sale Rotation
+
+Never miss a deal with the sale rotation tracker.
+
+### What You Get
+
+- **Current Sales**: View all champions and skins currently on sale
+- **Discount Percentages**: See how much you save on each item
+- **Sale Duration**: Know when sales start and end
+- **External API Integration**: Real-time data from trusted sources
+- **Maintenance Mode**: Configurable via `SALES_ENABLED` environment variable
+
+```php routes/web.php
+Route::get('sale-rotation', static fn () => 
+    (new SaleController)->index()
+)->name('sales.index');
+```
+
+```bash .env.example
+# Enable or disable fetching live Sale Rotation data from the external API.
+# Set to true to enable fetching, false to show the maintenance message.
+SALES_ENABLED=false
+```
+
+<Warning>
+Sale rotation data depends on external APIs. Set `SALES_ENABLED=true` in your `.env` file when the API is available.
+</Warning>
+
+## Player Profiles
+
+Look up any League of Legends player by their Riot ID.
+
+### Profile Information
+
+- **Summoner Lookup**: Search by Riot ID format (Name#TAG)
+- **Rank Display**: Current competitive rank and tier
+- **Level Information**: Account level and progress
+- **Mastery Points**: Champion mastery scores
+- **Real-time Data**: Fetched directly from Riot Games API
+
+### API Configuration
+
+```bash .env.example
+RGAPI_KEY="RGAPI-00000000-0000-0000-0000-000000000000"
+USER_AGENT="Heimerdinger/1.0 (Heimerdinger.lol) PHP"
+```
+
+<Note>
+You need a valid Riot Games API key to use player profile features. Get yours at [developer.riotgames.com](https://developer.riotgames.com/).
+</Note>
+
+## Asset Library
+
+Browse all in-game cosmetic assets beyond champions and skins.
+
+### Available Assets
+
+**Summoner Icons**
+- Complete icon library
+- Search by name or ID
+- High-resolution images
+- Acquisition methods
+
+**Emotes**
+- All available emotes
+- Preview animations
+- Rarity information
+
+### Routes
+
+```php routes/web.php
+// Icons
+Route::get('icons', static fn () => 
+    (new SummonerIconController)->index()
+)->name('assets.icons.index');
+
+Route::get('icon/{summonerIcon}', static fn (SummonerIcon $summonerIcon) => 
+    (new SummonerIconController)->show($summonerIcon)
+)->name('assets.icons.show');
+
+// Emotes
+Route::get('emotes', static fn () => 
+    (new SummonerEmoteController)->index()
+)->name('assets.emotes.index');
+
+// Asset Overview
+Route::get('assets', static fn () => 
+    (new AssetsController)->index()
+)->name('assets.index');
+```
+
+## Performance Features
+
+Heimerding.lol is built for speed and reliability.
+
+### Optimization Strategies
+
+**Laravel Octane Integration**
+```bash .env.example
+OCTANE_SERVER=swoole
+OCTANE_HTTPS=false
+```
+
+Octane keeps your application in memory, dramatically reducing response times.
+
+**Intelligent Caching**
+- Champion data: 8 hours
+- Individual champion pages: 3 days
+- Role information: 8 hours
+- Automatic cache invalidation on data updates
+
+**CDN Integration**
+```bash .env.example
+CLOUDFLARE_ZONE_ID="YOUR_CLOUDFLARE_ZONE"
+CLOUDFLARE_AUTH_BEARER="YOUR_CLOUDFLARE_AUTH_BEARER"
+```
+
+**Database Optimization**
+- Performance indexes on frequently queried columns
+- Eager loading for related data
+- Optimized queries with proper relationships
+
+**Session Management**
+```bash .env.example
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+```
+
+<Tip>
+For production deployments, enable Redis caching and configure Cloudflare CDN for optimal performance.
+</Tip>
+
+## Content Management
+
+Heimerding.lol includes a simple content management system.
+
+### Blog Posts
+
+Create and manage League of Legends related content:
+
+```php routes/web.php
+Route::get('posts', static fn () => 
+    (new PostsController)->index()
+)->name('posts.index');
+
+Route::get('post/{post}', static fn (Sheet $post) => 
+    (new PostsController)->show($post)
+).name('posts.show');
+```
+
+Blog posts are stored as markdown files using the Spatie Sheets package:
+
+```json composer.json
+"spatie/sheets": "^1.12"
+```
+
+### Streamer Panels
+
+Manage featured streamers for each champion:
+
+- Add/edit/delete streamer profiles
+- Associate streamers with specific champions
+- Display on champion detail pages
+- Basic authentication protection
+
+```php routes/web.php
+Route::get('streamerpanel', static fn () => 
+    (new StreamerPanelController)->index()
+).name('streamerpanel.index')->middleware('auth.basic');
+```
+
+## Security Features
+
+Built-in security measures to protect your application:
+
+- **HCaptcha Integration**: Spam protection on contact forms
+- **Honeypot Fields**: Additional bot detection
+- **CSRF Protection**: Laravel's built-in CSRF tokens
+- **Basic Authentication**: Protected admin routes
+- **Input Validation**: Form request validation
+- **Rate Limiting**: API request throttling
+
+```bash .env.example
+HCAPTCHA_SECRET=secret-key
+HCAPTCHA_SITEKEY=site-key
+HONEYPOT_NAME="honeypot"
+```
+
+## Monitoring & Logging
+
+### Laravel Pulse
+
+Monitor application performance in real-time:
+
+```bash .env.example
+LOG_CHANNEL=stack
+LOG_STACK=single,discord
+```
+
+Access Pulse dashboard at `/pulse` (requires authentication).
+
+### Discord Logging
+
+Receive important notifications in Discord:
+
+```bash .env.example
+LOG_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/
+DISCORD_ALERT_WEBHOOK="https://discord.com/api/webhooks/000000000000000000/"
+```
+
+```json composer.json
+"marvinlabs/laravel-discord-logger": "^1.4",
+"spatie/laravel-discord-alerts": "^1.3"
+```
+
+## Data Management
+
+### Database Seeders
+
+Populate your database with League of Legends data:
+
+```php database/seeders/DatabaseSeeder.php
+public function run(): void
+{
+    $this->call(ChampionSeeder::class);
+    $this->call(ChampionSkinSeeder::class);
+    $this->call(SkinChromaSeeder::class);
+    $this->call(ChampionRolesSeeder::class);
+    $this->call(SummonerIconSeeder::class);
+    $this->call(SummonerEmoteSeeder::class);
+    $this->call(ChampionImageSeeder::class);
+
+    Cache::flush();
+    Artisan::call('cloudflare:purge');
+}
+```
+
+### Backup System
+
+Automatic database backups with Spatie Backup:
+
+```json composer.json
+"spatie/laravel-backup": "^9.0"
+```
+
+## Additional Features
+
+### Sitemap Generation
+
+SEO-friendly XML and HTML sitemaps:
+
+```php routes/web.php
+Route::get('resource/sitemap', static fn () => 
+    (new HTMLSitemapController)->index()
+).name('sitemap.index');
+```
+
+```json composer.json
+"spatie/laravel-sitemap": "^7.2"
+```
+
+### Contact Forms
+
+Secure contact submission with spam protection:
+
+```php routes/web.php
+Route::post('contact', function (ContactSubmissionRequest $request) {
+    return (new ContactSubmissionController)->store($request);
+})->name('contact.store')->middleware(ProtectAgainstSpam::class);
+```
+
+### FAQ Pages
+
+Multiple FAQ sections:
+
+```php routes/web.php
+Route::get('about/faq/league-of-legends', static fn () => 
+    (new FAQController)->leagueoflegends()
+).name('about.faq.leagueoflegends');
+
+Route::get('about/faq/heimerdinger', static fn () => 
+    (new FAQController)->heimerdinger()
+).name('about.faq.heimerdinger');
+```
+
+<Note>
+All features are designed to work together seamlessly, providing a comprehensive League of Legends information platform.
+</Note>

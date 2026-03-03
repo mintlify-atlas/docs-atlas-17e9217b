@@ -1,0 +1,287 @@
+---
+title: 'Champion'
+description: 'Eloquent model representing League of Legends champions'
+---
+
+## Overview
+
+The `Champion` model represents a League of Legends champion with their properties, relationships, and image accessors. It uses the Sluggable trait for SEO-friendly URLs and HasFactory for model factories.
+
+**Namespace:** `App\Models\Champion`
+
+**Traits:**
+- `HasFactory` - Provides factory support
+- `Sluggable` - Auto-generates slugs from champion names
+
+## Model Attributes
+
+### Fillable Fields
+
+<ParamField path="champion_id" type="integer" required>
+  The unique champion ID from Riot's API
+</ParamField>
+
+<ParamField path="key" type="string" required>
+  The champion's internal key (e.g., "Yasuo", "MonkeyKing")
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The champion's display name
+</ParamField>
+
+<ParamField path="title" type="string" required>
+  The champion's title (e.g., "the Unforgiven", "the Monkey King")
+</ParamField>
+
+<ParamField path="lore" type="text">
+  The champion's background story and lore
+</ParamField>
+
+<ParamField path="roles" type="array">
+  Array of champion roles (e.g., ["Fighter", "Assassin"])
+</ParamField>
+
+<ParamField path="price_be" type="integer">
+  Price in Blue Essence
+</ParamField>
+
+<ParamField path="price_rp" type="integer">
+  Price in Riot Points
+</ParamField>
+
+<ParamField path="resource_type" type="string">
+  Champion's resource type (Mana, Energy, etc.)
+</ParamField>
+
+<ParamField path="attack_type" type="string">
+  Attack type (Melee or Ranged)
+</ParamField>
+
+<ParamField path="adaptive_type" type="string">
+  Adaptive damage type (Physical, Magical, or Adaptive)
+</ParamField>
+
+<ParamField path="release_date" type="date">
+  Date the champion was released
+</ParamField>
+
+<ParamField path="release_patch" type="string">
+  Game patch version when champion was released
+</ParamField>
+
+## Relationships
+
+### skins()
+
+Returns all skins belonging to this champion.
+
+```php
+public function skins(): HasMany
+{
+    return $this->hasMany(ChampionSkin::class, 'champion_id', 'champion_id');
+}
+```
+
+**Returns:** Collection of `ChampionSkin` models
+
+### lanes()
+
+Returns the champion's lane/role statistics.
+
+```php
+public function lanes(): HasOne
+{
+    return $this->hasOne(ChampionRoles::class, 'champion_id', 'champion_id');
+}
+```
+
+**Returns:** `ChampionRoles` model instance
+
+### streamers()
+
+Returns streamers associated with this champion.
+
+```php
+public function streamers()
+{
+    return $this->hasMany(Streamer::class, 'champion_id', 'champion_id');
+}
+```
+
+**Returns:** Collection of `Streamer` models
+
+## Accessors
+
+### getResourceTypeAttribute()
+
+Converts resource type codes to human-readable names.
+
+```php
+public function getResourceTypeAttribute($value): string
+```
+
+**Mapping:**
+- `MANA` → "Mana"
+- `ENERGY` → "Energy"
+- `FURY` → "Fury"
+- `RAGE` → "Rage"
+- `HEAT` → "Heat"
+- `BLOOD_WELL` → "Blood"
+- `NONE` → "None"
+- And more...
+
+**Usage:**
+```php
+$champion->resource_type; // Returns "Mana" instead of "MANA"
+```
+
+### getAdaptiveTypeAttribute()
+
+Converts adaptive type codes to human-readable names.
+
+```php
+public function getAdaptiveTypeAttribute($value): string
+```
+
+**Mapping:**
+- `PHYSICAL_DAMAGE` → "Physical"
+- `MAGIC_DAMAGE` → "Magical"
+- `ADAPTIVE_DAMAGE` → "Adaptive"
+
+**Usage:**
+```php
+$champion->adaptive_type; // Returns "Physical" instead of "PHYSICAL_DAMAGE"
+```
+
+### getChampionImageAttribute()
+
+Returns the champion's splash art URL.
+
+```php
+public function getChampionImageAttribute(bool $uncentered = false): string
+```
+
+**Parameters:**
+- `$uncentered` (bool) - If true, returns uncentered splash art
+
+**Usage:**
+```php
+$champion->champion_image; // Centered splash
+$champion->getChampionImageAttribute(true); // Uncentered splash
+```
+
+### getChampionImageTileAttribute()
+
+Returns the champion's tile image URL.
+
+```php
+public function getChampionImageTileAttribute(): string
+```
+
+**Usage:**
+```php
+$champion->champion_image_tile;
+```
+
+### getChampionSquareImageAttribute()
+
+Returns the champion's square icon URL from Community Dragon.
+
+```php
+public function getChampionSquareImageAttribute(): string
+```
+
+**Returns:** `https://raw.communitydragon.org/pbe/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons/{champion_id}.png`
+
+**Usage:**
+```php
+$champion->champion_square_image;
+```
+
+### Ability Icon Accessors
+
+These accessors return URLs for champion ability icons from Community Dragon CDN.
+
+```php
+public function getChampionAbilityIconQAttribute(): string
+public function getChampionAbilityIconWAttribute(): string
+public function getChampionAbilityIconEAttribute(): string
+public function getChampionAbilityIconRAttribute(): string
+public function getChampionAbilityIconPAttribute(): string // Passive
+```
+
+**Usage:**
+```php
+$champion->champion_ability_icon_q; // Q ability icon
+$champion->champion_ability_icon_w; // W ability icon
+$champion->champion_ability_icon_e; // E ability icon
+$champion->champion_ability_icon_r; // R (ultimate) ability icon
+$champion->champion_ability_icon_p; // Passive ability icon
+```
+
+## Sluggable Configuration
+
+The model uses the champion's `name` field to generate URL-friendly slugs.
+
+```php
+public function sluggable(): array
+{
+    return [
+        'slug' => [
+            'source' => 'name',
+        ],
+    ];
+}
+```
+
+## Route Key
+
+The model uses `slug` instead of `id` for route model binding.
+
+```php
+public function getRouteKeyName(): string
+{
+    return 'slug';
+}
+```
+
+## Casts
+
+```php
+protected function casts(): array
+{
+    return [
+        'roles' => 'array',
+    ];
+}
+```
+
+The `roles` field is automatically cast to/from an array when accessing or saving.
+
+## Example Usage
+
+```php
+// Get a champion by slug
+$champion = Champion::where('slug', 'yasuo')->first();
+
+// Access attributes
+echo $champion->name; // "Yasuo"
+echo $champion->title; // "the Unforgiven"
+echo $champion->resource_type; // "Flow" (converted from FLOW)
+echo $champion->adaptive_type; // "Physical"
+
+// Get images
+echo $champion->champion_image; // Splash art URL
+echo $champion->champion_square_image; // Square icon URL
+echo $champion->champion_ability_icon_q; // Q ability icon URL
+
+// Access relationships
+$skins = $champion->skins; // Collection of ChampionSkin models
+$lanes = $champion->lanes; // ChampionRoles model
+$streamers = $champion->streamers; // Collection of Streamer models
+
+// Check roles
+if (in_array('Assassin', $champion->roles)) {
+    echo "This champion is an assassin!";
+}
+```

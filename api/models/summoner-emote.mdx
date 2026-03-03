@@ -1,0 +1,98 @@
+---
+title: 'SummonerEmote'
+description: 'Eloquent model representing League of Legends summoner emotes'
+---
+
+## Overview
+
+The `SummonerEmote` model represents an emote (in-game expression) in League of Legends. This is a simple model with basic information about the emote's ID, title, and image.
+
+**Namespace:** `App\Models\SummonerEmote`
+
+## Model Attributes
+
+### Fillable Fields
+
+<ParamField path="emote_id" type="integer" required>
+  The unique emote ID from Riot's API
+</ParamField>
+
+<ParamField path="title" type="string" required>
+  The display name/title of the emote
+</ParamField>
+
+<ParamField path="image" type="string" required>
+  URL or path to the emote image
+</ParamField>
+
+## Features
+
+This model uses the default Laravel Eloquent functionality without any custom:
+- Relationships
+- Accessors/Mutators
+- Casts
+- Traits
+- Route key binding customization
+
+## Example Usage
+
+```php
+// Create a new emote
+$emote = SummonerEmote::create([
+    'emote_id' => 123,
+    'title' => 'Thumbs Up',
+    'image' => 'https://example.com/emotes/thumbs-up.png',
+]);
+
+// Find an emote
+$emote = SummonerEmote::find(1);
+$emote = SummonerEmote::where('emote_id', 123)->first();
+
+// Access attributes
+echo $emote->title; // "Thumbs Up"
+echo $emote->image; // "https://example.com/emotes/thumbs-up.png"
+echo $emote->emote_id; // 123
+
+// Update an emote
+$emote->title = 'Big Thumbs Up';
+$emote->save();
+
+// Or update directly
+$emote->update([
+    'title' => 'Big Thumbs Up',
+]);
+
+// Delete an emote
+$emote->delete();
+
+// Query examples
+$allEmotes = SummonerEmote::all();
+$recentEmotes = SummonerEmote::latest()->take(10)->get();
+$emotesByTitle = SummonerEmote::where('title', 'like', '%Thumbs%')->get();
+
+// Pagination
+$emotes = SummonerEmote::paginate(20);
+```
+
+## Database Schema
+
+Expected database columns:
+
+```sql
+CREATE TABLE summoner_emotes (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    emote_id INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    image VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL
+);
+```
+
+## Notes
+
+- This model includes Laravel's default timestamps (`created_at` and `updated_at`)
+- Uses the default `id` primary key for route model binding
+- No slug generation - uses numeric IDs for URLs
+- Simple structure makes it easy to extend with additional features as needed
+- Emotes are cosmetic items that players can use during games to express emotions or reactions

@@ -1,0 +1,171 @@
+---
+title: 'SummonerIcon'
+description: 'Eloquent model representing League of Legends summoner icons'
+---
+
+## Overview
+
+The `SummonerIcon` model represents a summoner icon (profile icon) in League of Legends. It includes information about the icon's appearance, availability, and esports associations. It uses the Sluggable trait for SEO-friendly URLs and Sqids for short unique identifiers.
+
+**Namespace:** `App\Models\SummonerIcon`
+
+**Traits:**
+- `Sluggable` - Auto-generates slugs from title and sqid
+
+## Model Attributes
+
+### Fillable Fields
+
+<ParamField path="icon_id" type="integer" required>
+  The unique icon ID from Riot's API
+</ParamField>
+
+<ParamField path="title" type="string" required>
+  The display name/title of the icon
+</ParamField>
+
+<ParamField path="description" type="text">
+  Description of the icon and how it was obtained
+</ParamField>
+
+<ParamField path="release_year" type="integer">
+  The year the icon was released
+</ParamField>
+
+<ParamField path="legacy" type="boolean">
+  Whether the icon is legacy (no longer obtainable)
+</ParamField>
+
+<ParamField path="image" type="string">
+  URL or path to the icon image
+</ParamField>
+
+<ParamField path="esports_team" type="string">
+  Associated esports team name, if applicable
+</ParamField>
+
+<ParamField path="esports_region" type="string">
+  Associated esports region (e.g., "LCS", "LEC", "LCK"), if applicable
+</ParamField>
+
+<ParamField path="esports_event" type="string">
+  Associated esports event (e.g., "Worlds 2023"), if applicable
+</ParamField>
+
+## Accessors
+
+### getSqidAttribute()
+
+Generates a short unique identifier (Sqid) for the icon based on its icon_id.
+
+```php
+public function getSqidAttribute(): string
+{
+    $sqids = new Sqids(minLength: 5);
+    return $sqids->encode([$this->icon_id]);
+}
+```
+
+**Returns:** A 5+ character unique identifier (e.g., "aBc12")
+
+**Usage:**
+```php
+$icon = SummonerIcon::find(1);
+echo $icon->sqid; // "aBc12"
+```
+
+**Note:** The Sqid is used as part of the slug generation to ensure uniqueness.
+
+## Sluggable Configuration
+
+The model uses both the `title` and `sqid` fields to generate URL-friendly slugs.
+
+```php
+public function sluggable(): array
+{
+    return [
+        'slug' => [
+            'source' => ['title', 'sqid'],
+        ],
+    ];
+}
+```
+
+This creates slugs like: `worlds-2023-champion-aBc12`
+
+## Route Key
+
+The model uses `slug` instead of `id` for route model binding.
+
+```php
+public function getRouteKeyName(): string
+{
+    return 'slug';
+}
+```
+
+**Usage:**
+```php
+// In routes
+Route::get('/icons/{icon}', function (SummonerIcon $icon) {
+    return $icon;
+});
+
+// Accessing via slug instead of ID
+// /icons/worlds-2023-champion-aBc12
+```
+
+## Casts
+
+```php
+protected function casts(): array
+{
+    return [
+        'legacy' => 'boolean',
+    ];
+}
+```
+
+The `legacy` field is automatically cast to a boolean.
+
+## Example Usage
+
+```php
+// Get an icon by slug
+$icon = SummonerIcon::where('slug', 'worlds-2023-champion-aBc12')->first();
+
+// Access attributes
+echo $icon->title; // "Worlds 2023 Champion"
+echo $icon->description; // "Awarded to..."
+echo $icon->release_year; // 2023
+echo $icon->image; // Image URL
+
+// Check if legacy
+if ($icon->legacy) {
+    echo "This icon is no longer obtainable!";
+}
+
+// Access esports information
+if ($icon->esports_team) {
+    echo "Team: " . $icon->esports_team; // "T1"
+    echo "Region: " . $icon->esports_region; // "LCK"
+    echo "Event: " . $icon->esports_event; // "Worlds 2023"
+}
+
+// Get the Sqid
+echo $icon->sqid; // "aBc12"
+
+// Query examples
+$legacyIcons = SummonerIcon::where('legacy', true)->get();
+$worldsIcons = SummonerIcon::where('esports_event', 'like', 'Worlds%')->get();
+$lckIcons = SummonerIcon::where('esports_region', 'LCK')->get();
+$recentIcons = SummonerIcon::where('release_year', '>=', 2023)->get();
+```
+
+## Notes
+
+- The model does not have timestamps enabled by default (though it extends `Model` which includes timestamps)
+- The Sqid provides a short, URL-safe identifier that's more user-friendly than numeric IDs
+- Slugs combine title and Sqid to ensure uniqueness even if multiple icons share the same title
+- Legacy icons are icons that were available during specific events or promotions but can no longer be obtained
+- Esports-related fields help categorize icons from professional League of Legends tournaments and teams

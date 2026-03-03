@@ -1,0 +1,293 @@
+---
+title: 'ChampionSkin'
+description: 'Eloquent model representing League of Legends champion skins'
+---
+
+## Overview
+
+The `ChampionSkin` model represents a skin for a League of Legends champion, including its properties, pricing, rarity, and visual information. It uses the Sluggable trait for SEO-friendly URLs.
+
+**Namespace:** `App\Models\ChampionSkin`
+
+**Traits:**
+- `HasFactory` - Provides factory support
+- `Sluggable` - Auto-generates slugs from skin names
+
+## Model Attributes
+
+### Fillable Fields
+
+<ParamField path="champion_id" type="integer" required>
+  The champion ID this skin belongs to
+</ParamField>
+
+<ParamField path="full_skin_id" type="string" required>
+  The full skin ID (champion_id + skin_id, e.g., "157001")
+</ParamField>
+
+<ParamField path="skin_id" type="integer" required>
+  The skin's unique numeric ID within the champion
+</ParamField>
+
+<ParamField path="skin_name" type="string" required>
+  The display name of the skin
+</ParamField>
+
+<ParamField path="lore" type="text">
+  The skin's lore and background story
+</ParamField>
+
+<ParamField path="availability" type="string">
+  Skin availability status (e.g., "Available", "Legacy", "Limited")
+</ParamField>
+
+<ParamField path="loot_eligible" type="boolean">
+  Whether the skin can be obtained from loot boxes
+</ParamField>
+
+<ParamField path="rp_price" type="integer">
+  Price in Riot Points (RP)
+</ParamField>
+
+<ParamField path="rarity" type="string">
+  Skin rarity tier (e.g., "Epic", "Legendary", "Ultimate")
+</ParamField>
+
+<ParamField path="release_date" type="date">
+  Date the skin was released
+</ParamField>
+
+<ParamField path="associated_skinline" type="array">
+  Array of skin line names this skin belongs to
+</ParamField>
+
+<ParamField path="new_effects" type="boolean">
+  Whether the skin has new visual effects
+</ParamField>
+
+<ParamField path="new_animations" type="boolean">
+  Whether the skin has new animations
+</ParamField>
+
+<ParamField path="new_recall" type="boolean">
+  Whether the skin has a new recall animation
+</ParamField>
+
+<ParamField path="new_voice" type="boolean">
+  Whether the skin has new voice processing
+</ParamField>
+
+<ParamField path="new_quotes" type="boolean">
+  Whether the skin has entirely new voice lines
+</ParamField>
+
+<ParamField path="voice_actor" type="array">
+  Array of voice actor names for this skin
+</ParamField>
+
+<ParamField path="splash_artist" type="array">
+  Array of artist names who created the splash art
+</ParamField>
+
+## Relationships
+
+### champion()
+
+Returns the champion this skin belongs to.
+
+```php
+public function champion(): BelongsTo
+{
+    return $this->belongsTo(Champion::class, 'champion_id', 'champion_id');
+}
+```
+
+**Returns:** `Champion` model instance
+
+**Usage:**
+```php
+$skin = ChampionSkin::find(1);
+$champion = $skin->champion;
+echo $champion->name; // "Yasuo"
+```
+
+### chromas()
+
+Returns all chromas available for this skin.
+
+```php
+public function chromas(): HasMany
+{
+    return $this->hasMany(SkinChroma::class, 'full_skin_id', 'full_skin_id');
+}
+```
+
+**Returns:** Collection of `SkinChroma` models
+
+**Usage:**
+```php
+$skin = ChampionSkin::find(1);
+$chromas = $skin->chromas;
+foreach ($chromas as $chroma) {
+    echo $chroma->chroma_name;
+}
+```
+
+## Accessors
+
+### getRarityAttribute()
+
+Converts null or "NoRarity" values to "Common".
+
+```php
+public function getRarityAttribute($value)
+{
+    return $value === null || $value === 'NoRarity' ? 'Common' : $value;
+}
+```
+
+**Usage:**
+```php
+$skin->rarity; // Returns "Common" for base skins or NoRarity skins
+```
+
+### getSkinImageAttribute()
+
+Returns the skin's splash art URL.
+
+```php
+public function getSkinImageAttribute(bool $uncentered = false): string
+{
+    return getChampionImage($this->full_skin_id, $uncentered ? 'uncentered_splash' : 'splash');
+}
+```
+
+**Parameters:**
+- `$uncentered` (bool) - If true, returns uncentered splash art
+
+**Usage:**
+```php
+$skin->skin_image; // Centered splash art
+$skin->getSkinImageAttribute(true); // Uncentered splash art
+```
+
+### getSkinImageLoadingAttribute()
+
+Returns the skin's loading screen portrait URL from Community Dragon CDN.
+
+```php
+public function getSkinImageLoadingAttribute(): string
+{
+    return 'https://cdn.communitydragon.org/latest/champion/' . $this->champion_id . '/portrait/skin/' . $this->skin_id;
+}
+```
+
+**Usage:**
+```php
+$skin->skin_image_loading;
+```
+
+### getSkinImageTileAttribute()
+
+Returns the skin's tile image URL from Community Dragon CDN.
+
+```php
+public function getSkinImageTileAttribute(): string
+{
+    return 'https://cdn.communitydragon.org/latest/champion/' . $this->champion_id . '/tile/skin/' . $this->skin_id;
+}
+```
+
+**Usage:**
+```php
+$skin->skin_image_tile;
+```
+
+## Sluggable Configuration
+
+The model uses the `skin_name` field to generate URL-friendly slugs.
+
+```php
+public function sluggable(): array
+{
+    return [
+        'slug' => [
+            'source' => 'skin_name',
+        ],
+    ];
+}
+```
+
+## Route Key
+
+The model uses `slug` instead of `id` for route model binding.
+
+```php
+public function getRouteKeyName(): string
+{
+    return 'slug';
+}
+```
+
+## Casts
+
+```php
+protected function casts(): array
+{
+    return [
+        'associated_skinline' => 'array',
+        'voice_actor' => 'array',
+        'splash_artist' => 'array',
+    ];
+}
+```
+
+These fields are automatically cast to/from arrays when accessing or saving.
+
+## Example Usage
+
+```php
+// Get a skin by slug
+$skin = ChampionSkin::where('slug', 'high-noon-yasuo')->first();
+
+// Access attributes
+echo $skin->skin_name; // "High Noon Yasuo"
+echo $skin->rarity; // "Epic"
+echo $skin->rp_price; // 1350
+
+// Get images
+echo $skin->skin_image; // Splash art URL
+echo $skin->skin_image_loading; // Loading screen portrait URL
+echo $skin->skin_image_tile; // Tile image URL
+
+// Access relationships
+$champion = $skin->champion;
+echo $champion->name; // "Yasuo"
+
+$chromas = $skin->chromas;
+foreach ($chromas as $chroma) {
+    echo $chroma->chroma_name;
+}
+
+// Check skin features
+if ($skin->new_effects) {
+    echo "This skin has new visual effects!";
+}
+
+if ($skin->new_recall) {
+    echo "This skin has a custom recall animation!";
+}
+
+// Access array fields
+foreach ($skin->associated_skinline as $skinline) {
+    echo $skinline; // e.g., "High Noon"
+}
+
+foreach ($skin->voice_actor as $actor) {
+    echo $actor;
+}
+
+foreach ($skin->splash_artist as $artist) {
+    echo $artist;
+}
+```

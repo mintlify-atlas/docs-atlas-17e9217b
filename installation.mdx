@@ -1,0 +1,543 @@
+---
+title: Installation Guide
+description: Step-by-step instructions to set up Heimerdinger.lol locally or in production.
+---
+
+# Installation Guide
+
+Follow this comprehensive guide to get Heimerdinger.lol up and running on your local machine or production server.
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+<CardGroup cols={2}>
+  <Card title="PHP 8.2+" icon="php">
+    Laravel 11 requires PHP 8.2 or higher with required extensions
+  </Card>
+  
+  <Card title="Composer" icon="box">
+    Dependency manager for PHP packages
+  </Card>
+  
+  <Card title="Node.js & NPM" icon="node-js">
+    For frontend asset compilation with Vite
+  </Card>
+  
+  <Card title="MySQL" icon="database">
+    Database server for storing application data
+  </Card>
+</CardGroup>
+
+### Laravel Server Requirements
+
+Your PHP installation must include these extensions:
+
+- Ctype PHP Extension
+- cURL PHP Extension
+- DOM PHP Extension
+- Fileinfo PHP Extension
+- Filter PHP Extension
+- Hash PHP Extension
+- Mbstring PHP Extension
+- OpenSSL PHP Extension
+- PCRE PHP Extension
+- PDO PHP Extension
+- Session PHP Extension
+- Tokenizer PHP Extension
+- XML PHP Extension
+- GD or Imagick PHP Extension (for image processing)
+
+<Tip>
+Check your PHP version and extensions:
+```bash
+php -v
+php -m
+```
+</Tip>
+
+## Installation Steps
+
+<Steps>
+  <Step title="Clone the Repository">
+    Fork and clone the Heimerdinger.lol repository to your local machine:
+    
+    ```bash
+    git clone https://github.com/YOUR_USERNAME/HeimerdingerLoL.git
+    cd HeimerdingerLoL
+    ```
+    
+    If you're contributing, fork the repository first, then clone your fork.
+  </Step>
+
+  <Step title="Install PHP Dependencies">
+    Use Composer to install all required PHP packages:
+    
+    ```bash
+    composer install
+    ```
+    
+    This will install Laravel 11 and all dependencies including:
+    - Laravel Octane for performance
+    - Laravel Pulse for monitoring
+    - Spatie packages for additional functionality
+    - Image processing libraries
+    - API clients (Guzzle)
+    
+    <Note>
+    On production, use `composer install --optimize-autoloader --no-dev` to skip development dependencies.
+    </Note>
+  </Step>
+
+  <Step title="Install Frontend Dependencies">
+    Install Node.js packages for asset compilation:
+    
+    ```bash
+    npm install
+    ```
+    
+    This installs:
+    - Vite build tool
+    - TailwindCSS framework
+    - Flowbite components
+    - PostCSS and Autoprefixer
+  </Step>
+
+  <Step title="Environment Configuration">
+    Copy the example environment file and generate an application key:
+    
+    ```bash
+    cp .env.example .env
+    php artisan key:generate
+    ```
+    
+    Now edit `.env` and configure the essential settings:
+    
+    ### Application Settings
+    
+    ```bash .env
+    APP_NAME=Heimerdinger
+    APP_ENV=local
+    APP_DEBUG=true
+    APP_TIMEZONE=Europe/Amsterdam
+    APP_URL=http://127.0.0.1:8000
+    ```
+    
+    ### Database Configuration
+    
+    ```bash .env
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=heimerdinger_db
+    DB_USERNAME=root
+    DB_PASSWORD=your_password
+    ```
+    
+    ### Riot Games API
+    
+    Obtain an API key from [Riot Developer Portal](https://developer.riotgames.com/):
+    
+    ```bash .env
+    RGAPI_KEY="RGAPI-your-actual-key-here"
+    USER_AGENT="Heimerdinger/1.0 (Heimerdinger.lol) PHP"
+    ```
+    
+    <Warning>
+    Never commit your `.env` file or expose your API keys. Keep them secret!
+    </Warning>
+    
+    ### Optional: Laravel Octane
+    
+    For enhanced performance, configure Octane with Swoole:
+    
+    ```bash .env
+    OCTANE_SERVER=swoole
+    OCTANE_HTTPS=false
+    ```
+    
+    You'll need to install Swoole:
+    ```bash
+    pecl install swoole
+    ```
+    
+    ### Optional: Sale Rotation
+    
+    Enable sale rotation data fetching:
+    
+    ```bash .env
+    SALES_ENABLED=true
+    ```
+    
+    ### Optional: HCaptcha (Spam Protection)
+    
+    Register at [hCaptcha.com](https://www.hcaptcha.com/) and add:
+    
+    ```bash .env
+    HCAPTCHA_SECRET=your-secret-key
+    HCAPTCHA_SITEKEY=your-site-key
+    HONEYPOT_NAME="honeypot"
+    ```
+  </Step>
+
+  <Step title="Create Database">
+    Create a new MySQL database for Heimerdinger.lol:
+    
+    ```sql
+    CREATE DATABASE heimerdinger_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    ```
+    
+    Or using the command line:
+    
+    ```bash
+    mysql -u root -p -e "CREATE DATABASE heimerdinger_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    ```
+  </Step>
+
+  <Step title="Run Migrations">
+    Execute database migrations to create all required tables:
+    
+    ```bash
+    php artisan migrate
+    ```
+    
+    This creates tables for:
+    - Champions
+    - Champion skins and chromas
+    - Champion roles and images
+    - Summoner icons and emotes
+    - Users and sessions
+    - Contact submissions
+    - Streamers
+    - Performance indexes
+    
+    <Note>
+    If you encounter errors, double-check your database credentials in `.env`.
+    </Note>
+  </Step>
+
+  <Step title="Seed the Database">
+    Populate your database with League of Legends data:
+    
+    ```bash
+    php artisan db:seed
+    ```
+    
+    This will:
+    1. Fetch champion data from APIs
+    2. Import all skins and chromas
+    3. Load champion roles
+    4. Import summoner icons and emotes
+    5. Add champion images
+    6. Clear application cache
+    7. Purge Cloudflare cache (if configured)
+    
+    <Warning>
+    Seeding can take several minutes as it fetches data from external APIs. Ensure you have a valid Riot API key configured.
+    </Warning>
+    
+    The seeder runs these classes in order:
+    ```php
+    ChampionSeeder::class
+    ChampionSkinSeeder::class
+    SkinChromaSeeder::class
+    ChampionRolesSeeder::class
+    SummonerIconSeeder::class
+    SummonerEmoteSeeder::class
+    ChampionImageSeeder::class
+    ```
+  </Step>
+
+  <Step title="Build Frontend Assets">
+    Compile CSS and JavaScript assets with Vite:
+    
+    **For Development:**
+    ```bash
+    npm run dev
+    ```
+    
+    This starts the Vite development server with hot module replacement.
+    
+    **For Production:**
+    ```bash
+    npm run build
+    ```
+    
+    This creates optimized, minified assets in the `public/build` directory.
+  </Step>
+
+  <Step title="Start the Application">
+    You have several options to run Heimerdinger.lol:
+    
+    ### Option 1: Laravel Development Server
+    
+    ```bash
+    php artisan serve
+    ```
+    
+    Visit: `http://127.0.0.1:8000`
+    
+    ### Option 2: Laravel Octane (Recommended for Performance)
+    
+    ```bash
+    php artisan octane:start
+    ```
+    
+    Visit: `http://127.0.0.1:8000`
+    
+    <Tip>
+    Octane keeps your application in memory for dramatically faster response times.
+    </Tip>
+    
+    ### Option 3: Run Both Laravel and Vite
+    
+    For development with hot reloading:
+    
+    ```bash
+    npm run dev-all
+    ```
+    
+    This runs both:
+    - `php artisan serve` (backend)
+    - `npm run dev` (frontend)
+  </Step>
+</Steps>
+
+## Post-Installation Setup
+
+### Create an Admin User
+
+If you need access to admin features like the streamer panel, create a user account and set the admin flag in the database:
+
+```sql
+INSERT INTO users (name, email, password, admin, created_at, updated_at) 
+VALUES ('Admin', 'admin@heimerdinger.lol', 'password_hash', 1, NOW(), NOW());
+```
+
+### Configure Login Route
+
+Set a secret login route in your `.env`:
+
+```bash .env
+LOGIN_ROUTE_NAME="/your/secret/login/route"
+```
+
+### Set Up Scheduled Tasks
+
+For automated data updates, add this to your crontab:
+
+```bash
+* * * * * cd /path-to-your-project && php artisan schedule:run >> /dev/null 2>&1
+```
+
+### Configure File Storage
+
+For production, configure cloud storage (Cloudflare R2):
+
+```bash .env
+FILESYSTEM_DISK=cloudflare
+
+CLOUDFLARE_R2_ACCESS_KEY_ID=your-access-key
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=your-secret-key
+CLOUDFLARE_R2_BUCKET=your-bucket-name
+CLOUDFLARE_R2_ENDPOINT=https://your-account-id.r2.cloudflarestorage.com
+CLOUDFLARE_R2_URL=https://your-custom-domain.com
+```
+
+## Development Tools
+
+### Laravel Pint (Code Formatting)
+
+Format your code according to Laravel standards:
+
+```bash
+./vendor/bin/pint
+```
+
+Or use the npm script:
+
+```bash
+npm run laravel-pint
+```
+
+<Note>
+Always run Pint before committing changes to maintain code consistency.
+</Note>
+
+### Laravel Debugbar
+
+In development mode, the debugbar is automatically enabled for debugging:
+
+```json composer.json
+"barryvdh/laravel-debugbar": "^4.0"
+```
+
+### IDE Helper
+
+Generate IDE helper files for better code completion:
+
+```bash
+php artisan ide-helper:generate
+php artisan ide-helper:meta
+```
+
+These run automatically after `composer update`.
+
+## Troubleshooting
+
+### Common Issues
+
+**Database Connection Errors**
+```bash
+# Test database connection
+php artisan tinker
+> DB::connection()->getPdo();
+```
+
+**Permission Issues**
+```bash
+# Fix storage and cache permissions
+chmod -R 775 storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache
+```
+
+**Cache Issues**
+```bash
+# Clear all caches
+php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+```
+
+**Asset Compilation Errors**
+```bash
+# Remove node_modules and reinstall
+rm -rf node_modules package-lock.json
+npm install
+npm run dev
+```
+
+**Seeding Failures**
+
+If seeding fails:
+1. Verify your `RGAPI_KEY` is valid and not expired
+2. Check API rate limits (development keys have strict limits)
+3. Ensure internet connectivity for API calls
+4. Check Laravel logs: `storage/logs/laravel.log`
+
+### Getting Help
+
+If you encounter issues:
+
+1. Check the [Laravel documentation](https://laravel.com/docs/11.x)
+2. Review the [Contributing Guidelines](https://github.com/rico-vz/HeimerdingerLoL/blob/main/CONTRIBUTING.md)
+3. Search existing [GitHub Issues](https://github.com/rico-vz/HeimerdingerLoL/issues)
+4. Open a new issue with detailed error information
+
+## Production Deployment
+
+### Pre-Deployment Checklist
+
+<Steps>
+  <Step title="Environment Configuration">
+    Set production environment variables:
+    
+    ```bash .env
+    APP_ENV=production
+    APP_DEBUG=false
+    APP_URL=https://your-domain.com
+    ```
+  </Step>
+
+  <Step title="Optimize Performance">
+    Run optimization commands:
+    
+    ```bash
+    composer install --optimize-autoloader --no-dev
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+    npm run build
+    ```
+  </Step>
+
+  <Step title="Configure Web Server">
+    Point your web server document root to the `public` directory.
+    
+    **Nginx Example:**
+    ```nginx
+    server {
+        listen 80;
+        server_name your-domain.com;
+        root /var/www/heimerdinger/public;
+
+        add_header X-Frame-Options "SAMEORIGIN";
+        add_header X-Content-Type-Options "nosniff";
+
+        index index.php;
+
+        charset utf-8;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location ~ \.php$ {
+            fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+            fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+            include fastcgi_params;
+        }
+
+        location ~ /\.(?!well-known).* {
+            deny all;
+        }
+    }
+    ```
+  </Step>
+
+  <Step title="Set Up SSL">
+    Install SSL certificate (recommended: Let's Encrypt):
+    
+    ```bash
+    sudo certbot --nginx -d your-domain.com
+    ```
+  </Step>
+
+  <Step title="Configure Queue Workers">
+    If using queues, set up supervisor:
+    
+    ```ini
+    [program:heimerdinger-worker]
+    process_name=%(program_name)s_%(process_num)02d
+    command=php /var/www/heimerdinger/artisan queue:work --sleep=3 --tries=3
+    autostart=true
+    autorestart=true
+    user=www-data
+    numprocs=2
+    redirect_stderr=true
+    stdout_logfile=/var/www/heimerdinger/storage/logs/worker.log
+    ```
+  </Step>
+
+  <Step title="Enable Monitoring">
+    Configure Laravel Pulse and Discord logging for production monitoring.
+  </Step>
+</Steps>
+
+<Warning>
+Always test your deployment in a staging environment before pushing to production.
+</Warning>
+
+## Next Steps
+
+Now that Heimerdinger.lol is installed:
+
+1. **Explore Features**: Check out the [Features](/features) documentation
+2. **Customize**: Modify views and styling to match your preferences
+3. **Contribute**: Review the [Contributing Guidelines](https://github.com/rico-vz/HeimerdingerLoL/blob/main/CONTRIBUTING.md)
+4. **Stay Updated**: Star the repository to receive updates
+
+<Tip>
+Join the community by contributing bug fixes, features, or documentation improvements!
+</Tip>

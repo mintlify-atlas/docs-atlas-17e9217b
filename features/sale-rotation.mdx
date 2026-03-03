@@ -1,0 +1,210 @@
+---
+title: 'Sale Rotation'
+description: 'Track current champion and skin sales'
+icon: 'tag'
+---
+
+## Overview
+
+The Sale Rotation feature tracks current League of Legends sales, displaying discounted champions and skins with pricing information and discount percentages.
+
+<Warning>
+Sale Rotation depends on an external API service (Boris) and may be temporarily unavailable during maintenance.
+</Warning>
+
+## Accessing Sales
+
+### Sale Page
+
+View current sales at `/sale-rotation`, which displays:
+
+- Active champion sales
+- Active skin sales
+- Discounted RP prices
+- Percentage off original price
+- Visual previews of sale items
+
+## How It Works
+
+### Data Source
+
+Sale data is fetched from the Boris API service:
+
+- **Champion Sales Endpoint**: `/api/champions/sales`
+- **Skin Sales Endpoint**: `/api/skins/sales`
+- **Authentication**: API key-based authentication
+
+### Sale Information
+
+For each sale item, the following data is displayed:
+
+| Field | Description |
+|-------|-------------|
+| `item_id` | Champion or skin identifier |
+| `rp` | Sale price in Riot Points |
+| `percent_off` | Discount percentage |
+
+<Info>
+Sale data is cached for 8 hours to reduce API calls while keeping information current.
+</Info>
+
+## Feature Toggle
+
+Sale Rotation can be enabled or disabled via configuration:
+
+```php
+config('sales.enabled')
+```
+
+When disabled, the page displays a maintenance message instead of attempting to fetch data.
+
+## Error Handling
+
+The sale system includes comprehensive error handling:
+
+### API Failures
+
+If the Boris API is unavailable:
+
+- **503 Status**: "Sale Rotation is currently under maintenance"
+- Automatic logging of failed requests
+- Graceful fallback to maintenance view
+
+### Invalid Data
+
+If the API returns malformed data:
+
+- Response validation for required fields (`items` array)
+- Error logging with context
+- User-friendly error message
+
+<Note>
+All API errors are logged to help diagnose issues while presenting clean error messages to users.
+</Note>
+
+## Caching Strategy
+
+### Cache Key
+```php
+'sales_data' // 8 hour TTL
+```
+
+### Cache Benefits
+- Reduces external API calls
+- Improves page load performance
+- Maintains data freshness
+- Prevents rate limiting
+
+<Tip>
+The 8-hour cache duration balances performance with data accuracy, as sales typically run for multiple days.
+</Tip>
+
+## Data Structure
+
+The cached sales data structure:
+
+```php
+[
+  'champion_sales' => [
+    [
+      'item_id' => 123,
+      'rp' => 450,
+      'percent_off' => 50
+    ]
+  ],
+  'skin_sales' => [
+    [
+      'item_id' => 456789,
+      'rp' => 975,
+      'percent_off' => 30
+    ]
+  ]
+]
+```
+
+## Maintenance Mode
+
+When sales are unavailable, the page displays:
+
+- Maintenance notification
+- Explanation of the issue
+- Email signup form for notifications
+- Automatic updates when service resumes
+
+<Card title="Stay Informed" icon="bell">
+Users can subscribe to email notifications to be alerted when Sale Rotation comes back online.
+</Card>
+
+## Configuration
+
+### Boris API Settings
+
+Configure the external API connection:
+
+```php
+'services.boris.url'     // API base URL
+'services.boris.api_key' // Authentication key
+```
+
+### Feature Flag
+
+Control sale feature availability:
+
+```php
+'sales.enabled' // true/false
+```
+
+## Security
+
+### API Authentication
+
+- All requests include `X-API-Key` header
+- API key stored in configuration
+- No public exposure of credentials
+
+### Error Information
+
+- Detailed errors logged server-side only
+- Generic error messages shown to users
+- No sensitive data in client responses
+
+## Best Practices
+
+<Steps>
+  <Step title="Check Regularly">
+    Sales rotate frequently, so check back often for new deals
+  </Step>
+  <Step title="Compare Prices">
+    Review the discount percentage to find the best value
+  </Step>
+  <Step title="Subscribe for Updates">
+    Enable notifications to know when sales are available
+  </Step>
+  <Step title="Plan Purchases">
+    Use sale periods to acquire champions and skins at reduced prices
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### Page Shows Maintenance Message
+
+- Feature may be temporarily disabled
+- Boris API may be experiencing issues
+- Check back later or subscribe for notifications
+
+### Data Seems Outdated
+
+- Cache may still be serving older data
+- Wait for cache expiration (8 hours)
+- New sales will appear automatically
+
+### HTTP 503 Error
+
+- External API is unavailable
+- Service is under maintenance
+- No action required from users
+
+<Warning>
+If you see a 500 error instead of the maintenance page, this indicates an unexpected issue that should be reported.
+</Warning>

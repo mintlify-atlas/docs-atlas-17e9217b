@@ -1,0 +1,235 @@
+---
+title: 'SaleController'
+description: 'HTTP controller for fetching and displaying the weekly sales rotation from the Boris API'
+---
+
+## Overview
+
+The `SaleController` manages the weekly sales rotation by fetching champion and skin sales data from the Boris API service. It includes feature toggling, caching, error handling, and graceful degradation.
+
+**Location:** `app/Http/Controllers/SaleController.php`
+
+## Methods
+
+### index()
+
+Displays the current sales rotation for champions and skins.
+
+**Route:** `GET /sale-rotation` (named route: `sales.index`)
+
+**Method Signature:**
+```php
+public function index()
+```
+
+**Returns:** `Illuminate\View\View`
+
+**Caching:** 
+- Sales data cached for 8 hours
+- Cache key: `sales_data`
+
+**Feature Toggle:**
+- Checks `config('sales.enabled')` before attempting to fetch sales
+- Returns maintenance view if feature is disabled
+
+**Implementation:**
+```php
+public function index()
+{
+    // If the feature toggle is disabled, do not attempt to fetch sales data and return the maintenance view.
+    if (!config('sales.enabled')) {
+        return view('sales.index');
+    }
+
+    try {
+        $sales = Cache::remember('sales_data', 60 * 60 * 8, function () {
+            $borisUrl = rtrim((string) config('services.boris.url'), '/');
+            $borisApiKey = (string) config('services.boris.api_key');
+
+            $headers = [
+                'X-API-Key' => $borisApiKey,
+            ];
+
+            $championSalesResponse = Http::withHeaders($headers)->get($borisUrl.'/api/champions/sales');
+            $skinSalesResponse = Http::withHeaders($headers)->get($borisUrl.'/api/skins/sales');
+
+            if (! $championSalesResponse->successful() || ! $skinSalesResponse->successful()) {
+                Log::error('Boris sales request failed.', [
+                    'champions_status' => $championSalesResponse->status(),
+                    'skins_status' => $skinSalesResponse->status(),
+                ]);
+
+                throw new RuntimeException('Boris sales request failed.');
+            }
+
+            $championSales = $championSalesResponse->json();
+            $skinSales = $skinSalesResponse->json();
+
+            if (
+                ! isset($championSales['items']) || ! is_array($championSales['items']) ||
+                ! isset($skinSales['items']) || ! is_array($skinSales['items'])
+            ) {
+                Log::error('Boris sales payload is invalid.');
+
+                throw new RuntimeException('Boris sales payload is invalid.');
+            }
+
+            return [
+                'champion_sales' => array_map(static fn (array $item): array => [
+                    'item_id' => $item['id'],
+                    'rp' => $item['sale_rp'],
+                    'percent_off' => $item['percent_off'],
+                ], $championSales['items']),
+                'skin_sales' => array_map(static fn (array $item): array => [
+                    'item_id' => $item['id'],
+                    'rp' => $item['sale_rp'],
+                    'percent_off' => $item['percent_off'],
+                ], $skinSales['items']),
+            ];
+        });
+    } catch (\Exception $exception) {
+        if (
+            $exception->getMessage() === 'Boris sales request failed.' ||
+            $exception->getMessage() === 'Boris sales payload is invalid.'
+        ) {
+            abort(503, 'Sorry, the Sale Rotation is currently under maintenance. Please try again later.');
+        }
+
+        Log::error('An error occurred while trying to fetch the Sale Rotation', ['error' => $exception->getMessage()]);
+        abort(500, 'Sorry, an error occurred while trying to fetch the Sale Rotation. Please try again later.');
+    }
+
+    return view('sales.index', ['sales' => $sales]);
+}
+```
+
+---
+
+## Boris API Integration
+
+### Endpoints Called
+
+**Champion Sales:**
+```
+GET {boris_url}/api/champions/sales
+Headers: X-API-Key: {api_key}
+```
+
+**Skin Sales:**
+```
+GET {boris_url}/api/skins/sales
+Headers: X-API-Key: {api_key}
+```
+
+### Expected Response Format
+
+Both endpoints should return JSON with an `items` array:
+
+```json
+{
+  "items": [
+    {
+      "id": 123,
+      "sale_rp": 487,
+      "percent_off": 30
+    }
+  ]
+}
+```
+
+### Data Transformation
+
+The controller transforms Boris API responses into a normalized structure:
+
+```php
+[
+  'champion_sales' => [
+    [
+      'item_id' => 123,
+      'rp' => 487,
+      'percent_off' => 30
+    ]
+  ],
+  'skin_sales' => [
+    [
+      'item_id' => 456,
+      'rp' => 675,
+      'percent_off' => 25
+    ]
+  ]
+]
+```
+
+---
+
+## Configuration
+
+**Required Config Values:**
+
+```php
+// config/sales.php
+'enabled' => env('SALES_ENABLED', false),
+
+// config/services.php
+'boris' => [
+    'url' => env('BORIS_URL'),
+    'api_key' => env('BORIS_API_KEY'),
+],
+```
+
+**Environment Variables:**
+```env
+SALES_ENABLED=true
+BORIS_URL=https://boris.example.com
+BORIS_API_KEY=your-api-key-here
+```
+
+---
+
+## Error Handling
+
+### Feature Disabled
+- Returns maintenance view without sales data
+- No API requests made
+
+### API Request Failure
+- HTTP status code not in 200-299 range
+- Logs error with status codes
+- Throws `RuntimeException` with message: "Boris sales request failed."
+- Returns HTTP 503 error to user
+
+### Invalid Payload
+- Missing `items` key in response
+- `items` is not an array
+- Logs error
+- Throws `RuntimeException` with message: "Boris sales payload is invalid."
+- Returns HTTP 503 error to user
+
+### Other Exceptions
+- Logs error with exception message
+- Returns HTTP 500 error to user
+
+**Error Messages:**
+- `503`: "Sorry, the Sale Rotation is currently under maintenance. Please try again later."
+- `500`: "Sorry, an error occurred while trying to fetch the Sale Rotation. Please try again later."
+
+---
+
+## Route Mappings
+
+```php
+// Sales
+Route::get('sale-rotation', static fn () => (new SaleController)->index())->name('sales.index');
+```
+
+## Dependencies
+
+- `RuntimeException` - PHP exception for runtime errors
+- `Illuminate\Support\Facades\Cache` - Laravel caching facade
+- `Illuminate\Support\Facades\Http` - Laravel HTTP client
+- `Illuminate\Support\Facades\Log` - Laravel logging facade
+
+## Related Controllers
+
+- [ChampionController](/api/controllers/champion-controller) - Manages champion display
+- [ChampionSkinController](/api/controllers/skin-controller) - Manages skin display
