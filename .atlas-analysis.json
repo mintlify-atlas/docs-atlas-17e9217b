@@ -1,0 +1,102 @@
+{
+  "projectType": "saas",
+  "projectName": "Heimerdinger.lol",
+  "projectDescription": "A user-friendly League of Legends website providing champion data, skin information, sale rotations, and player profiles.",
+  "theme": "almond",
+  "primaryColor": "#0A5695",
+  "lightColor": "#C89B3C",
+  "darkColor": "#0A1428",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "features",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/champions",
+              "features/skins",
+              "features/sale-rotation",
+              "features/assets",
+              "features/player-profiles"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment",
+              "configuration/api-keys",
+              "configuration/database"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/architecture",
+              "development/data-sources",
+              "development/contributing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Models",
+            "pages": [
+              "api/models/champion",
+              "api/models/champion-skin",
+              "api/models/summoner-icon",
+              "api/models/summoner-emote"
+            ]
+          },
+          {
+            "group": "Controllers",
+            "pages": [
+              "api/controllers/champion-controller",
+              "api/controllers/skin-controller",
+              "api/controllers/sale-controller",
+              "api/controllers/assets-controller"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "api/services/boris-static-data-client"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Browse all League of Legends champions with detailed information",
+    "View all champion skins and chromas",
+    "Track current sale rotation for champions and skins",
+    "Search and filter champions, skins, icons, and emotes",
+    "View player profiles with rank, level, and mastery points",
+    "Integrated content blog with League of Legends guides and news",
+    "Real-time data from Riot Games API and Community Dragon"
+  ],
+  "publicApiSurface": [
+    "Champion::class - Eloquent model for champion data with relationships to skins and roles",
+    "ChampionSkin::class - Model for champion skins with pricing and rarity information",
+    "SummonerIcon::class - Model for summoner icons",
+    "SummonerEmote::class - Model for summoner emotes",
+    "ChampionController - Handles champion listing and detail pages",
+    "ChampionSkinController - Manages skin browsing and filtering",
+    "SaleController - Displays current sale rotation",
+    "BorisStaticDataClient - Service for fetching static game data with fallback to Meraki Analytics",
+    "Routes: /champions, /skins, /sale-rotation, /icons, /emotes, /assets",
+    "Helper function: getChampionImage() - Generates Community Dragon image URLs"
+  ]
+}
